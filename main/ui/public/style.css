@@ -4457,3 +4457,126 @@ html[data-theme="dark"] #preview .preview-button {
   background: #D73F09;
   color: #ffffff;
 }
+
+
+/* ============================================
+   DARK MODE: PUBLISHED SURVEY DETAILS
+   ============================================ */
+
+/* Published survey header */
+html[data-theme="dark"] .published-survey-header {
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+/* Published survey title */
+html[data-theme="dark"] .published-survey-header .header-content h1 {
+  color: #f3f4f6;
+}
+
+
+/* ============================================
+ DARK MODE: RENAME AND CREATE POPUPS
+ ============================================ */
+
+/* Popup background */
+html[data-theme="dark"] .popup-content {
+  background-color: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+/* Popup headings */
+html[data-theme="dark"] .popup-content h2,
+html[data-theme="dark"] .popup-content h3 {
+  color: #f3f4f6;
+}
+
+/* Popup text inputs */
+html[data-theme="dark"] .popup-content input[type="text"] {
+  background-color: var(--bg);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* Placeholder text */
+html[data-theme="dark"] .popup-content input[type="text"]::placeholder {
+  color: #9ca3af;
+}
+
+/* Input focus */
+html[data-theme="dark"] .popup-content input[type="text"]:focus {
+  border-color: #ff956b;
+  box-shadow: 0 0 0 3px rgba(255, 149, 107, 0.2);
+}
+
+/* Checkbox labels */
+html[data-theme="dark"] .popup-checkbox-label {
+  color: var(--ink);
+}
+
+/* Cancel buttons */
+html[data-theme="dark"] .popup-cancel-button {
+  background-color: var(--bg);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .popup-cancel-button:hover {
+  background-color: #374151;
+  color: #f3f4f6;
+  border-color: #ff956b;
+}
+
+
+/* ============================================
+ DARK MODE: ABOUT US PAGE
+ ============================================ */
+
+/* Section headings */
+html[data-theme="dark"] .about-category-title {
+  color: #f3f4f6;
+  border-bottom-color: var(--line);
+  background: linear-gradient(
+      90deg,
+      rgba(215, 63, 9, 0.12) 0%,
+      transparent 100%
+  );
+}
+
+/* About Us information cards */
+html[data-theme="dark"] .about-item {
+  background-color: var(--panel);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Card hover effect */
+html[data-theme="dark"] .about-item:hover {
+  background-color: #374151;
+  border-color: #ff956b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Description and overview text */
+html[data-theme="dark"] .about-answer {
+  color: #d1d5db;
+}
+
+/* Team member list */
+html[data-theme="dark"] .about-team-list li {
+  color: #d1d5db;
+}
+
+/* Team and GitHub links */
+html[data-theme="dark"] .about-team-list a,
+html[data-theme="dark"] .about-github-link {
+  color: #ff956b;
+}
+
+html[data-theme="dark"] .about-team-list a:hover,
+html[data-theme="dark"] .about-github-link:hover {
+  color: #ffb899;
+}

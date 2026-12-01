@@ -495,3 +495,54 @@
   }
 }
 
+
+/* ============================================
+   PUBLIC HOMEPAGE: APPEARANCE SELECTOR
+   ============================================ */
+
+/* Allow header items to wrap on smaller screens */
+.landing-header .landing-container {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Appearance dropdown layout */
+.public-theme-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Appearance label */
+.public-theme-control .theme-selector-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Appearance dropdown */
+.public-theme-control .theme-selector {
+  padding: 8px 12px;
+  background-color: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Dropdown focus */
+.public-theme-control .theme-selector:focus-visible {
+  outline: 2px solid #D73F09;
+  outline-offset: 2px;
+}
+
+/* Smaller screens */
+@media (max-width: 640px) {
+  .public-theme-control {
+      margin-left: 0;
+  }
+}
+

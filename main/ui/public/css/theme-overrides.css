@@ -909,3 +909,83 @@ html[data-theme="dark"] .about-team-list a:hover,
 html[data-theme="dark"] .about-github-link:hover {
   color: #ffb899;
 }
+
+
+/* ============================================
+   DARK MODE: LOGOUT CONFIRMATION
+   ============================================ */
+
+   html[data-theme="dark"] .logout-modal-content {
+    background-color: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+}
+
+html[data-theme="dark"] .logout-modal-content h3 {
+    color: #f3f4f6;
+}
+
+html[data-theme="dark"] .logout-modal-content p {
+    color: #d1d5db;
+}
+
+html[data-theme="dark"] .logout-btn-cancel {
+    background-color: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+}
+
+html[data-theme="dark"] .logout-btn-cancel:hover {
+    background-color: #374151;
+    color: #ffffff;
+    border-color: #ff956b;
+}
+
+
+/* ============================================
+   DARK MODE: PUBLISHED SURVEY PREVIEW RESULTS
+   ============================================ */
+
+/* Main results page */
+html[data-theme="dark"] .preview_page-container {
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+/* Survey title */
+html[data-theme="dark"] .preview_title {
+  color: #f3f4f6;
+}
+
+/* Question heading and type */
+html[data-theme="dark"] .preview_question-number,
+html[data-theme="dark"] .preview_question-type {
+  color: #e5e7eb;
+}
+
+/* Results tables */
+html[data-theme="dark"] .preview_results-table {
+  background-color: var(--panel);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* Table headers */
+html[data-theme="dark"] .preview_results-table th {
+  background-color: #374151;
+  color: #f3f4f6;
+  border-color: var(--line);
+}
+
+/* Table responses */
+html[data-theme="dark"] .preview_results-table td {
+  background-color: var(--panel);
+  color: #e5e7eb;
+  border-top: 1px solid var(--line);
+}
+
+/* Row hover effect */
+html[data-theme="dark"]
+.preview_results-table tbody tr:hover td {
+  background-color: #374151;
+}

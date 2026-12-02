@@ -59,6 +59,10 @@ After the containers finish starting, open the following URLs to verify that eve
 ### Cleaning
 Run `docker compose down` to stop and remove Docker containers. 
 
+### Supported visualization files
+
+Visualizations can be uploaded as SVG, PNG, JPEG, or TIFF. TIFF files (for example GeoTIFF elevation data, including files around 1 GB) are cut into tiles in the uploader's browser, and viewers load only the tiles on screen; hovering over a pixel shows its values and coordinates. The stored tiles of one TIFF are limited to 2 GB by default; set `RASTER_MAX_BYTES` (in bytes) in `.env` to change the limit. After pulling this change, rebuild with `docker compose up --build -V` so the `visual-ui` container gets the new packages.
+
 Run `docker compose down -v` to stop and remove the containers and delete the Docker volume containing the MySQL database data.
 
 

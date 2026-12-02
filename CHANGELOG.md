@@ -4,6 +4,24 @@ All notable user-visible changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Visualizations can now be uploaded as TIFF files, including large GeoTIFF
+  data such as 1 GB elevation or fuel rasters. The uploader's browser cuts the
+  TIFF into tiles at several zoom levels while it uploads, so the server never
+  decodes it. During the upload the file picker is hidden and a loading
+  spinner shows the progress. Viewers download and draw only the
+  tiles on screen, at the detail the zoom level needs, so memory use stays
+  about the same whatever the file size. Zoomed in, each data pixel shows as a
+  crisp square, and panning and zooming stay sharp to the edges of the screen
+  because nearby tiles are loaded ahead of time. Single-band data is shown in grayscale. Hovering over the
+  image shows the exact value for each band and, for georeferenced files, the
+  latitude and longitude (common US Albers, Oregon Lambert, UTM and Web
+  Mercator projections) or projected X/Y with the EPSG code. The element
+  editing tools are hidden for TIFF visualizations. Stored TIFF data is
+  limited to 2 GB per upload by default; set `RASTER_MAX_BYTES` to change the
+  limit.
+
 ### Fixed
 
 - The CI workflow now runs `npm test` before `docker compose down`, so tests
@@ -36,6 +54,13 @@ All notable user-visible changes to this project are documented in this file.
   Question Text field, since the type decides which other fields apply.
 
 ### Developer
+
+- Adds the `geotiff` and `proj4` dependencies. `visual-ui` serves their
+  prebuilt browser files at `/vendor/geotiff/` and `/vendor/proj4/`, because
+  the front end has no build step. `jest.config.js` now transforms geotiff and
+  its ES-module dependencies so tests can use it to make fixture TIFFs.
+- `visualization/ui/server.js` now exports its Express app and only listens
+  when run directly, so its routes can be tested with supertest.
 
 - Front-end modules can now be unit tested with Jest in a jsdom environment.
   This adds the `jest-environment-jsdom` and `@babel/preset-env` dev

@@ -14,10 +14,12 @@ import {selectElements} from "./selectElements.js"
 import {markPoints} from "./markPoints.js"
 import {detailTooltip} from "./detailTooltip.js"
 import {regionSelect} from "./regionSelect.js"
+import {dropdownQuestions} from "./dropdownQuestions.js"
 import {pixelTooltip} from "./pixelTooltip.js"
 // ^ import your feature here
 
-const decorators = [exportButton, zoomPan, regionSelect, selectElements, markPoints, detailTooltip, pixelTooltip]  // <-- add your feature to this array
+// pixelTooltip must come after detailTooltip: it takes over the tooltip panel for TIFFs.
+const decorators = [exportButton, zoomPan, regionSelect, selectElements, markPoints, detailTooltip, dropdownQuestions, pixelTooltip]  // <-- add your feature to this array
 
 export const visualizerDecorator = (visualizer) => {
     let decoratedVisualizer = visualizer

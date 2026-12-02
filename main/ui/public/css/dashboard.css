@@ -114,6 +114,8 @@
   padding: 32px;
   transition: all 0.3s ease;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
 }
 
 .dashboard-card:hover {
@@ -171,6 +173,7 @@
 }
 
 .dashboard-card-actions {
+  margin-top: auto;
   display: flex;
   gap: 12px;
   flex-wrap: wrap;

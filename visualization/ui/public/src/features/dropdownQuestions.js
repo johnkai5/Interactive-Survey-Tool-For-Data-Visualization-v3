@@ -2,7 +2,7 @@
 // and the popup participants answer in. Answers stay here until the survey page asks for them with the
 // "dropdownAnswers" message (see visualizer.js processMessage).
 
-import { visualizationElement, svgElement, wrapper, page, visualContainer, autosave } from "../visualizer.js"
+import { visualizationElement, svgElement, wrapper, page, visualContainer, autosave, sourceType } from "../visualizer.js"
 import { findVisualElement } from "./elementEvents.js"
 import {
     readElementQuestion,
@@ -44,6 +44,8 @@ export const dropdownQuestions = (visualizer) => {
         visualizer.onPageLoadAsEditor()
         toolButton = page.addTool(TOOLTEXT_EDITOR, MODELABEL_EDITOR)
         toolButton.hidden = true
+        // addTool shows the Tools menu, which would otherwise open to nothing until another tool is added
+        hideEmptyToolsMenu()
     }
 
     decoratedVisualizer.onLoadSvg = function() {
@@ -53,12 +55,15 @@ export const dropdownQuestions = (visualizer) => {
         for (const element of svgElement.querySelectorAll(`.${EDITING_CLASS}`)) element.classList.remove(EDITING_CLASS)
         enableListeners()
         markAnswered()
+        // A TIFF is one picture with no elements to put questions on, so the tool would do nothing.
+        // Checked here because the question editor can turn the tool on before the SVG has loaded.
+        if (sourceType() === "tiff") hideDropdownEditor()
     }
 
     decoratedVisualizer.onChangeMode = function() {
         visualizer.onChangeMode()
         closeCard()
-        if (page.mode === MODELABEL_EDITOR && toolButton) toolButton.hidden = false
+        if (page.mode === MODELABEL_EDITOR && toolButton && sourceType() !== "tiff") showTool()
     }
 
     return decoratedVisualizer
@@ -80,7 +85,22 @@ export function loadDropdownAnswers(saved) {
 export function hideDropdownEditor() {
     closeCard()
     if (toolButton) toolButton.hidden = true
+    hideEmptyToolsMenu()
     if (page.mode === MODELABEL_EDITOR) page.mode = MODELABEL_DEFAULT_EDITOR
+}
+
+function showTool() {
+    toolButton.hidden = false
+    toolsMenu()?.removeAttribute("hidden")
+}
+
+function hideEmptyToolsMenu() {
+    const menu = toolsMenu()
+    if (menu && !menu.querySelector(".tool-buttons > :not([hidden])")) menu.hidden = true
+}
+
+function toolsMenu() {
+    return document.getElementsByClassName("tools")[0]
 }
 
 function enableListeners() {

@@ -32,7 +32,7 @@ const MODELABEL_NONE = "none"
 const OPTIONTEXT_HIGHLIGHT_ALL = "Highlight All Elements"
 const OPTIONTEXT_CLEAR_HIGHLIGHTS = "Clear All Highlights"
 
-import { visualizationElement, svgElement, page, wrapper, debug, screenToSVG, autosave, visualContainer } from "../visualizer.js"
+import { visualizationElement, svgElement, page, wrapper, debug, screenToSVG, autosave, visualContainer, sourceType } from "../visualizer.js"
 import { findVisualElement } from "./elementEvents.js"
 import { actionHistory } from "./actionHistory.js"
 
@@ -90,6 +90,9 @@ export const selectElements = (visualizer) => {
 
     decoratedVisualizer.onFirstLoadSvg = function() {
         visualizer.onFirstLoadSvg()
+
+        // A TIFF is one raster image with hover data, so element editing tools do not apply.
+        if (sourceType() === "tiff") return
 
         if (wrapper.classList.contains("editor") || debug) {
             page.addOption(OPTIONTEXT_SET_ALL_SELECTABLE, MODELABEL_SET_SELECTABLE, () => {

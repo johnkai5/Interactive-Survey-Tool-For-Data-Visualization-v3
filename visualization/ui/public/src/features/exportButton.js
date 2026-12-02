@@ -2,6 +2,7 @@
 // Export downloads the visualization as an SVG file
 
 import { visualizationElement, svgElement, page, wrapper, debug } from "../visualizer.js"
+import { serializeSvg } from "../svgSerialize.js"
 
 export const exportButton = (visualizer) => {
     const decoratedVisualizer = Object.create(visualizer)
@@ -24,8 +25,7 @@ function createExportButton() {
 
         // 1) Convert the current <svg> to a string
         //    Using XMLSerializer preserves all attributes and nested elements
-        const serializer = new XMLSerializer();
-        const svgString = serializer.serializeToString(svgElement);
+        const svgString = serializeSvg(svgElement);
 
         // 2) Create a Blob from the string, then a URL from the Blob
         const blob = new Blob([svgString], { type: "image/svg+xml" });

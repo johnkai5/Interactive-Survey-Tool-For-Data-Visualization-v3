@@ -1,8 +1,5 @@
 import {VisualizationElement} from "./visualizationElement.js"
 import {visualizerDecorator} from "./features/visualizerDecorator.js"
-import {getDropdownAnswers, loadDropdownAnswers, hideDropdownEditor} from "./features/dropdownQuestions.js"
-import {originOf, isFromTrustedParent} from "./parentMessages.js"
-import {createSaveProgressGate, formatSavedStatus, setProgressVisible, setSavingIndicator} from "./saveIndicator.js"
 
 export let debug = false
 let visualizer
@@ -175,7 +172,6 @@ export const page = {
         // add button to DOM
         const toolButtons = document.getElementsByClassName("tool-buttons")[0]
         toolButtons.appendChild(newTool)
-        return newTool
     },
 
     addOption: function(optionName, mode, onClick) {
@@ -222,69 +218,29 @@ export const autosave = {
     statusText: "",
     set statusText(s) {
         this.value = s
-        const saveStatus = document.getElementById("save-status-text") || document.getElementById("save-status")
+        const saveStatus = document.getElementById("save-status")
         if (saveStatus) {
             saveStatus.textContent = s
         }
     },
-    lastSaveDurationMs: null,
-    // Only the newest save may update the bar and status, so an older save
-    // finishing late cannot hide a newer save's bar or claim it is done.
-    saveSeq: 0,
-    progressGate: null,
-    hideTimer: null,
-
     save: async function() {
-        const seq = ++this.saveSeq
-        const isLatest = () => seq === this.saveSeq
-        const startedAt = performance.now()
+        this.statusText = "Preparing to save..."
 
         const progressContainer = document.getElementById("upload-progress-container")
         const progressFill = document.getElementById("upload-progress-fill")
         const progressText = document.getElementById("upload-progress-text")
-        const savingIndicator = document.getElementById("save-indicator")
-        const progressElements = { progress: progressContainer, status: document.getElementById("save-status") }
 
-        if (!progressContainer || progressContainer.hidden) setProgressVisible(progressElements, false)
-        setSavingIndicator(savingIndicator, true)
-
-        const setProgress = (percent, text) => {
-            if (!isLatest() || !progressFill || !progressText) return
-            progressFill.style.width = percent + "%"
-            progressText.textContent = text
-        }
-
-        if (this.progressGate) this.progressGate.settle()
-        clearTimeout(this.hideTimer)
-        this.hideTimer = null
-
-        setProgress(0, "Saving...")
-        const gate = createSaveProgressGate({
-            lastDurationMs: this.lastSaveDurationMs,
-            show: () => {
-                if (isLatest()) setProgressVisible(progressElements, true)
-            }
-        })
-        this.progressGate = gate
-
-        const finishSuccess = (completeText) => {
-            gate.settle()
-            if (!isLatest()) return
-            this.lastSaveDurationMs = performance.now() - startedAt
-            this.statusText = formatSavedStatus(new Date())
-            setSavingIndicator(savingIndicator, false)
-
-            if (progressContainer && !progressContainer.hidden) {
-                setProgress(100, completeText)
-                this.hideTimer = setTimeout(() => {
-                    setProgressVisible(progressElements, false)
-                    if (progressFill) progressFill.style.width = "0%"
-                    this.hideTimer = null
-                }, 2000)
-            }
+        // Show progress bar immediately (only if elements exist)
+        if (progressContainer && progressFill && progressText) {
+            progressContainer.hidden = false
+            progressFill.style.width = "0%"
+            progressText.textContent = "Processing SVG..."
         }
 
         try {
+            // Extract and measure SVG data
+            this.statusText = "Processing SVG..."
+
             // Serialize SVG with XMLSerializer to ensure proper XML formatting
             // (e.g., HTML img tags inside foreignObject are properly closed)
             const serializer = new XMLSerializer()
@@ -293,9 +249,10 @@ export const autosave = {
             const svgSizeBytes = new Blob([svgData]).size
             const svgSizeMB = (svgSizeBytes / 1024 / 1024).toFixed(2)
 
-            const savingText = `Saving ${svgSizeMB}MB...`
-            const completeText = `Complete! (${svgSizeMB}MB)`
-            setProgress(5, savingText)
+            if (progressFill && progressText) {
+                progressFill.style.width = "5%"
+                progressText.textContent = `Preparing ${svgSizeMB}MB...`
+            }
 
             // Use chunked upload for files > 1MB
             const CHUNK_SIZE = 1 * 1024 * 1024
@@ -304,7 +261,10 @@ export const autosave = {
 
             if (!useChunking) {
                 // Small file - use direct PUT upload
-                setProgress(50, savingText)
+                if (progressFill && progressText) {
+                    progressFill.style.width = "50%"
+                    progressText.textContent = `Uploading ${svgSizeMB}MB...`
+                }
 
                 const requestBody = { svg: svgData, detailsOnHover: hoverDetails["enabled"] }
 
@@ -315,7 +275,15 @@ export const autosave = {
                 })
 
                 if (response.ok) {
-                    finishSuccess(completeText)
+                    this.statusText = "Changes saved"
+                    if (progressFill && progressText && progressContainer) {
+                        progressFill.style.width = "100%"
+                        progressText.textContent = "Complete!"
+                        setTimeout(() => {
+                            progressContainer.hidden = true
+                            progressFill.style.width = "0%"
+                        }, 2000)
+                    }
                 } else {
                     const errorText = await response.text()
                     console.error("PUT upload error:", response.status, errorText)
@@ -326,9 +294,13 @@ export const autosave = {
 
             // Large file - use chunked upload for better progress tracking
             const totalChunks = Math.ceil(svgSizeBytes / CHUNK_SIZE)
+            this.statusText = `Uploading ${svgSizeMB}MB in ${totalChunks} chunks...`
 
             // Initialize chunked upload session
-            setProgress(10, savingText)
+            if (progressFill && progressText) {
+                progressFill.style.width = "10%"
+                progressText.textContent = "Initializing upload..."
+            }
 
             const initResponse = await fetch(`${baseUrl}/upload/init`, {
                 method: "POST",
@@ -360,12 +332,20 @@ export const autosave = {
                 }
 
                 // Update progress: 10% init + 80% chunks + 10% finalize
-                const chunkProgress = 10 + (80 * (i + 1) / totalChunks)
-                setProgress(chunkProgress, savingText)
+                if (progressFill && progressText) {
+                    const chunkProgress = 10 + (80 * (i + 1) / totalChunks)
+                    progressFill.style.width = chunkProgress + "%"
+                    progressText.textContent = `Uploading: ${i + 1}/${totalChunks} chunks (${svgSizeMB}MB)`
+                }
+                this.statusText = `Uploading chunk ${i + 1}/${totalChunks}...`
             }
 
             // Finalize upload and save to database
-            setProgress(95, savingText)
+            if (progressFill && progressText) {
+                progressFill.style.width = "95%"
+                progressText.textContent = "Finalizing..."
+            }
+            this.statusText = "Finalizing upload..."
 
             const finalizeResponse = await fetch(`${baseUrl}/upload/finalize`, {
                 method: "POST",
@@ -379,17 +359,25 @@ export const autosave = {
                 throw new Error(`Failed to finalize upload: ${finalizeResponse.status}`)
             }
 
-            finishSuccess(completeText)
+            // Upload complete
+            this.statusText = "Changes saved"
+            if (progressFill && progressText && progressContainer) {
+                progressFill.style.width = "100%"
+                progressText.textContent = `Complete! (${svgSizeMB}MB)`
+                setTimeout(() => {
+                    progressContainer.hidden = true
+                    progressFill.style.width = "0%"
+                }, 2000)
+            }
 
         } catch (error) {
-            gate.settle()
             console.error("Save error:", error)
             console.error("Error stack:", error.stack)
-            if (!isLatest()) return
             this.statusText = "Error while saving!"
-            setSavingIndicator(savingIndicator, false)
-            setProgressVisible(progressElements, false)
-            if (progressFill) progressFill.style.width = "0%"
+            if (progressContainer && progressFill) {
+                progressContainer.hidden = true
+                progressFill.style.width = "0%"
+            }
             alert(`Upload failed: ${error.message}. Check console for details.`)
         }
     }
@@ -899,38 +887,12 @@ export const screenToSVG = function(screenX, screenY, svg = visualizationElement
   return { x: out.x, y: out.y };
 };
 
-// Editor tools the question editor page may switch to (see editorMode in questionTypes.mjs). Kept to a
-// short list even though the message is origin-checked, so a parent can never open an unexpected tool.
-const EDITOR_MODES_FROM_PARENT = ["dropdownEditor"]
-
-// Main app origin rendered by visualization/ui/server.js from MAIN_UI_URL. Messages that change the editor
-// are ignored unless they come from that origin and from the window embedding this frame.
-const TRUSTED_PARENT_ORIGIN = originOf(document.getElementById("parent-origin")?.content)
-if (wrapper?.classList.contains("editor") && !TRUSTED_PARENT_ORIGIN) {
-    console.warn("MAIN_UI_URL is not set for the visualization UI, so the question editor page cannot control this editor")
-}
-
-function fromTrustedEditorParent(event) {
-    return wrapper.classList.contains("editor") && isFromTrustedParent(event, window, TRUSTED_PARENT_ORIGIN)
-}
-
 // Processes a message from the parent window
 function processMessage(event) {
     if (event.data == "count") {
         event.source.postMessage({ type: "count", count: visualizationElement.getNumberOfSelectedElements() }, "*")
     } else if (event.data == "ids") {
         event.source.postMessage({ type: "ids", ids: visualizationElement.getSelectedIds() }, "*")
-    } else if (event.data == "dropdownAnswers") {
-        event.source.postMessage({ type: "dropdownAnswers", ...getDropdownAnswers() }, "*")
-    } else if (event.data?.loadDropdownAnswers) {
-        loadDropdownAnswers(event.data.loadDropdownAnswers)
-    } else if (event.data?.hideDropdownEditor) {
-        // Sent by the question editor when a question stops being Select Elements + Dropdown
-        if (fromTrustedEditorParent(event)) hideDropdownEditor()
-    } else if (event.data?.setEditorMode) {
-        if (fromTrustedEditorParent(event) && EDITOR_MODES_FROM_PARENT.includes(event.data.setEditorMode)) {
-            page.mode = event.data.setEditorMode
-        }
     } else if (event.data == "coordinates") {
         let coordinates = []
         const markContainer = document.getElementsByClassName("mark-container")[0]

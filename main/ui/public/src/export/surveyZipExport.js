@@ -1,7 +1,6 @@
 const ExcelJS = require("exceljs");
 const archiver = require("archiver");
 const axios = require("axios");
-const { formatResponse } = require("../../../responseFormat");
 
 function hasAnyPoints(resp) {
   return typeof resp === "string" && resp.trim().length > 0;
@@ -44,7 +43,7 @@ async function buildSurveyZipBundle({ pub, visualUiUrl }) {
       const respCell = row.getCell(2);
 
       if (!isImageBasedExport) {
-        respCell.value = formatResponse(question.type, answer.response) ?? "";
+        respCell.value = answer.response ?? "";
         continue;
       }
 

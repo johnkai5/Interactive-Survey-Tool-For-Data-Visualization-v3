@@ -1,6 +1,9 @@
 import {VisualizationElement} from "./visualizationElement.js"
 import {visualizerDecorator} from "./features/visualizerDecorator.js"
 import {createSaveProgressGate, formatSavedStatus, setProgressVisible, setSavingIndicator} from "./saveIndicator.js"
+import {expectOk, uploadTiff} from "./raster/rasterUpload.js"
+import {progressLabel, startUploadStatus} from "./raster/uploadStatus.js"
+import {serializeSvg} from "./svgSerialize.js"
 
 export let debug = false
 let visualizer
@@ -11,6 +14,12 @@ export const wrapper = document.getElementById("wrapper")                      /
 export const visualContainer = document.getElementById("visual-container")     // container for the visual
 export const staticvis = (document.getElementById("static-visualization").value == "true")
 export const hoverDetails = {enabled: false}
+// What the visualization was uploaded as ("tiff" or null). It is stored on the
+// root SVG, which keeps the type without a database column, and read from
+// there so it always matches whichever SVG is loaded.
+export function sourceType() {
+    return svgElement ? svgElement.getAttribute("data-source-type") : null
+}
 
 const visualizerBase = {
     // called when the page loads regardless of role
@@ -284,8 +293,7 @@ export const autosave = {
         try {
             // Serialize SVG with XMLSerializer to ensure proper XML formatting
             // (e.g., HTML img tags inside foreignObject are properly closed)
-            const serializer = new XMLSerializer()
-            let svgData = serializer.serializeToString(svgElement)
+            let svgData = serializeSvg(svgElement)
 
             const svgSizeBytes = new Blob([svgData]).size
             const svgSizeMB = (svgSizeBytes / 1024 / 1024).toFixed(2)
@@ -680,7 +688,7 @@ function processFile(file) {
     if (debug) {
         if (!fileName.endsWith('.svg')) return;
     } else {
-        if (!(fileName.endsWith('.svg') || fileName.endsWith('.jpg') || fileName.endsWith('.png') || fileName.endsWith('.jpeg'))) return;
+        if (!/\.(svg|jpe?g|png|tiff?)$/.test(fileName)) return;
     }
 
     if (fileName.endsWith('.svg')) {
@@ -790,18 +798,61 @@ function loadImageSize(url) {
   });
 }
 
-async function loadRaster(file) {
-    // Upload raster image to server
-    const formData = new FormData()
-    const urlParts = window.location.href.split('/')
-    const fileParts = file.name.split('.')
-    const fileUrl = window.location.href.split('?')[0] + "/photo"
-    formData.append('file', file, urlParts[urlParts.length-1].split('?')[0] + '.' + fileParts[fileParts.length-1]);
+// Shows TIFF processing in the save progress bar, which is otherwise idle while uploading.
+function showRasterProgress(fraction) {
+    const progress = document.getElementById("upload-progress-container")
+    const fill = document.getElementById("upload-progress-fill")
+    const text = document.getElementById("upload-progress-text")
+    setProgressVisible({ progress, status: document.getElementById("save-status") }, fraction < 1)
+    if (fill) fill.style.width = Math.round(fraction * 100) + "%"
+    if (text) text.textContent = progressLabel(fraction)
+}
 
-    await fetch(fileUrl, {
-        method: "POST",
-        body: formData
-    })
+async function loadRaster(file) {
+    const pageUrl = window.location.href.split('?')[0]
+    const fileUrl = pageUrl + "/photo"
+    const isTiff = /\.tiff?$/i.test(file.name)
+    let rasterInfo = null
+
+    if (isTiff) {
+        // TIFFs are tiled in this browser and stored as a tile pyramid, so the
+        // server never has to decode them (see raster/rasterUpload.js).
+        const status = startUploadStatus()
+        try {
+            showRasterProgress(0)
+            rasterInfo = await uploadTiff(file, pageUrl, {
+                onProgress: fraction => {
+                    showRasterProgress(fraction)
+                    status.update(fraction)
+                }
+            })
+            status.done()
+        } catch (error) {
+            console.error("TIFF upload failed:", error)
+            showRasterProgress(1)
+            status.fail()
+            alert(error.message || "Upload failed.")
+            return
+        }
+    } else {
+        const formData = new FormData()
+        const urlParts = window.location.href.split('/')
+        const fileParts = file.name.split('.')
+        formData.append('file', file, urlParts[urlParts.length-1].split('?')[0] + '.' + fileParts[fileParts.length-1]);
+
+        const uploadResponse = await fetch(fileUrl, {
+            method: "POST",
+            body: formData
+        })
+        try {
+            await expectOk(uploadResponse, "Upload")
+        } catch (error) {
+            alert(error.message)
+            return
+        }
+    }
+    const previousType = sourceType()
+    const newType = isTiff ? "tiff" : null
 
     // Remove old SVG if one is already present
     let firstUpload = true
@@ -815,8 +866,10 @@ async function loadRaster(file) {
     // Create SVG wrapper with foreignObject for raster image
     const MAX = 500;
 
-    // fileUrl is your blob URL (htmlImg.src = fileUrl)
-    const { w: rawW, h: rawH } = await loadImageSize(fileUrl);
+    // A TIFF's preview is downsampled, so its full size comes from the upload instead.
+    const { w: rawW, h: rawH } = rasterInfo
+        ? { w: rasterInfo.width, h: rasterInfo.height }
+        : await loadImageSize(fileUrl);
 
     // scale so the longer side is MAX
     const scale = MAX / Math.max(rawW, rawH);
@@ -829,6 +882,9 @@ async function loadRaster(file) {
     newSvg.setAttributeNS(null, "height", String(h));
     newSvg.setAttributeNS(null, "viewBox", `0 0 ${w} ${h}`);
     newSvg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    if (newType) newSvg.setAttribute("data-source-type", newType);
+    // Copied questions and survey designs keep this, so they read the original upload's tiles.
+    if (rasterInfo) newSvg.setAttribute("data-raster", `${pageUrl}/raster?v=${rasterInfo.version}`);
 
     const foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
     foreignObject.setAttributeNS(null, 'x', '0');
@@ -864,6 +920,13 @@ async function loadRaster(file) {
     console.log("Calling autosave.save()...")
     await autosave.save()
     console.log("autosave.save() completed")
+
+    // The editing tools are added once per page load and depend on the source
+    // type, so switching between TIFF and other images reloads to rebuild them.
+    if (!firstUpload && previousType !== newType) {
+        window.location.reload()
+        return
+    }
 
     // Re-initialize pan/zoom
     visualizer.onLoadSvg();

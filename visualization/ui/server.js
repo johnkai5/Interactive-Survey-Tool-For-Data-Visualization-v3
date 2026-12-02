@@ -73,6 +73,18 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage })
 
+// TIFFs are stored as tile pyramids built in the uploader's browser.
+const { rasterRoutes, removeUploads, requireSafeId, PHOTO_EXTENSIONS } = require('./lib/rasterRoutes')
+const uploadsDir = path.join(__dirname, 'uploads')
+const RASTER_MAX_BYTES = Number(process.env.RASTER_MAX_BYTES) || 2 * 1024 * 1024 * 1024
+
+// The browser has no bundler, so the TIFF reader and projection library are
+// served straight from their packages' prebuilt browser files.
+const modulesDir = path.join(__dirname, '..', '..', 'node_modules')
+app.use('/vendor/geotiff', express.static(path.join(modulesDir, 'geotiff', 'dist-browser')))
+app.use('/vendor/proj4', express.static(path.join(modulesDir, 'proj4', 'dist')))
+app.use(rasterRoutes({ uploadsDir, maxBytes: RASTER_MAX_BYTES }))
+
 // some browsers request this automatically, ignoring for now
 app.get('/favicon.ico', (req, res, next) => {
     return
@@ -241,14 +253,9 @@ function injectMarksIntoSvg(svg, points) {
   return svg.replace("</svg>", `${layer}</svg>`);
 }
 
+// Replacing a TIFF with a plain image must not leave its tiles behind.
 function clearBeforeUpload(req, res, next) {
-    const basePath = `${__dirname}/uploads/${req.params.id}`;
-    const extensions = ['.png', '.jpg', '.jpeg'];
-    for (const ext of extensions) {
-        if (fs.existsSync(basePath + ext)) {
-            fs.unlinkSync(basePath + ext);
-        }
-    }
+    removeUploads(uploadsDir, req.params.id);
     next()
 }
 
@@ -315,8 +322,8 @@ function injectRegionsIntoSvg(svg, regions) {
 }
 
 // ui post
-app.post('/:id/photo', clearBeforeUpload, upload.single("file"), function(req,res,next) {
-    
+app.post('/:id/photo', requireSafeId, clearBeforeUpload, upload.single("file"), function(req,res,next) {
+
     res.send()
     //res.redirect(req.get("Referrer"))
 })
@@ -389,10 +396,9 @@ app.put('/:id', async function(req,res,next) {
 // endpoint to load photo
 app.get('/:id/photo', async function(req,res,next) {
     try {
-        const basePath = `${__dirname}/uploads/${req.params.id}`;
-        const extensions = ['.png', '.jpg', '.jpeg'];
+        const basePath = path.join(uploadsDir, req.params.id);
 
-        for (const ext of extensions) {
+        for (const ext of PHOTO_EXTENSIONS) {
             if (fs.existsSync(basePath + ext)) {
                 return res.sendFile(basePath + ext);
             }
@@ -518,18 +524,19 @@ app.get('/:id/marked-region.png', async function(req, res, next) {
 app.get('/:id', async function(req,res,next) {
     try {
         const firstQuery = Object.keys(req.query)[0];
-        let static = req.query.static;
-        static = static || false;
+        // Not named "static": that is a reserved word in strict mode, which
+        // Babel applies when Jest loads this file.
+        const isStatic = req.query.static || false;
         if (firstQuery != "static"){
             res.render("visualizer", {
                 role: firstQuery,
-                static: static,
+                static: isStatic,
                 parentOrigin: PARENT_ORIGIN
                 // SVG will be loaded via AJAX to prevent UI freezing
             })
         } else {
             res.render("visualizer", {
-                static: static,
+                static: isStatic,
                 parentOrigin: PARENT_ORIGIN
             })
         }
@@ -553,7 +560,11 @@ app.use('*', function (err, req, res, next) {
     })
 })
 
-// start server
-app.listen(process.env.VISUAL_UI_PORT, function () {
-    console.log("== Server is running on port", process.env.VISUAL_UI_PORT)
-})
+// start server; skipped when required by tests, which drive `app` with supertest
+if (require.main === module) {
+    app.listen(process.env.VISUAL_UI_PORT, function () {
+        console.log("== Server is running on port", process.env.VISUAL_UI_PORT)
+    })
+}
+
+module.exports = app

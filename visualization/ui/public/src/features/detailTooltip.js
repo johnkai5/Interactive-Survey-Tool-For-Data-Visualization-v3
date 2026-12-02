@@ -1,4 +1,4 @@
-import { visualizationElement, svgElement, wrapper, debug, screenToSVG, page, visualContainer, autosave, staticvis, hoverDetails } from "../visualizer.js"
+import { visualizationElement, svgElement, wrapper, debug, screenToSVG, page, visualContainer, autosave, staticvis, hoverDetails, sourceType } from "../visualizer.js"
 import { findClickDetailTarget, findHoverDetailTarget } from "./elementEvents.js"
 
 // the element whose details are being edited, or null
@@ -146,7 +146,8 @@ function enableDetailListeners() {
 
     // mouseenter does not bubble, so mouseover stands in for it
     visualContainer.addEventListener("mouseover", function(e) {
-        if (selection != null) return
+        // A TIFF's tooltip shows pixel values (pixelTooltip.js) instead of element labels.
+        if (selection != null || sourceType() === "tiff") return
         const item = findHoverDetailTarget(e.target, svgElement)
         if (item) showDetail(item)
     })

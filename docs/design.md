@@ -40,7 +40,7 @@ in `documents/archictecture.png`.
 | --- | --- | --- |
 | `main-ui` | `main/ui/server.js` | Renders all researcher and participant pages with Handlebars. Calls `main-api` with the user's JWT, which is kept in an `access_token` cookie. Builds the Excel and ZIP results exports. |
 | `main-api` | `main/api/server.js` | REST API for users, visualizations (metadata), survey designs, questions, and published surveys. Issues and checks JWTs. |
-| `visual-ui` | `visualization/ui/server.js` | Serves the visualization editor and viewer (`visualization/ui/public/src/`). Stores uploaded PNG and JPEG files on disk in `visualization/ui/uploads/`. Renders marked responses to PNG with `@resvg/resvg-js`. |
+| `visual-ui` | `visualization/ui/server.js` | Serves the visualization editor and viewer (`visualization/ui/public/src/`). Stores uploaded PNG and JPEG files, and TIFF tile pyramids built in the uploader's browser, on disk in `visualization/ui/uploads/` (`visualization/ui/lib/rasterRoutes.js`). Renders marked responses to PNG with `@resvg/resvg-js`. |
 | `visual-api` | `visualization/api/server.js` | Stores SVG content and display settings. Has no authentication. It is meant to be reached only from inside the Compose network. |
 
 ## Interfaces and Contracts
@@ -84,6 +84,22 @@ with the routes above, the routes are right.
 It also serves `/:id/photo` (uploaded raster images), `/:id/svg-data`, and
 `/:id/marked.png` and `/:id/marked-region.png` (a participant's marks drawn
 onto the visual, used by the ZIP export).
+
+TIFFs never reach the server as TIFFs. The editor's browser tiles them in a
+worker (`public/src/raster/tiffWorker.js`) and uploads the result:
+
+| Route | Purpose |
+| --- | --- |
+| `POST /:id/raster/uploads` | Start an upload; returns `{ uploadId }` |
+| `PUT /:id/raster/uploads/:uploadId/:file?offset=N` | Write up to 16 MB of `level-N.bin`, `index.json` or `preview.png` at an offset, streamed to disk |
+| `POST /:id/raster/uploads/:uploadId/commit` | Check `index.json` against the level files, replace the previous upload, copy the preview to `{id}.png`; returns `{ version }` |
+| `DELETE /:id/raster/uploads/:uploadId` | Abort an upload |
+| `GET /:id/raster/:file` | Serve a stored file, with Range support and long-lived caching (URLs carry `?v=`) |
+
+An upload over `RASTER_MAX_BYTES` (2 GB by default) gets 413. Temporary
+upload folders older than a day are removed when `visual-ui` starts. The
+browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
+`/vendor/proj4/`.
 
 ### Front-end extension points
 
@@ -129,6 +145,17 @@ onto the visual, used by the ZIP export).
   `00_NEW_FEATURE_TEMPLATE.js`. Element events use one delegated listener
   (`elementEvents.js`) instead of a listener per SVG element, so large SVGs
   stay fast.
+- **TIFF visualizations** are marked with `data-source-type="tiff"` and
+  `data-raster` (the tile URL) on the root SVG, so no database column is
+  needed. `raster/tileRenderer.js` draws only the visible tiles, at the
+  coarsest level with at least one stored pixel per screen pixel, into a
+  temporary layer marked `data-transient` that `svgSerialize.js` leaves out of
+  saves and exports. It redraws from loaded tiles in the same frame as each
+  zoom or pan, and loads a ring of tiles around the view ahead of time. The
+  layer is sized in whole canvas pixels and placed with a `transform`, because
+  browsers round a `foreignObject`'s own position and size. `pixelTooltip.js` shows the hovered pixel's exact values
+  and coordinates (`raster/projections.js` converts projected ones), and
+  `selectElements.js` skips the element editing tools for them.
 
 ## Data Model
 
@@ -153,7 +180,14 @@ participant's link. Responses are appended to `results.participants`.
 | `visualizations` | `svg` (LONGTEXT), `detailsOnHover` |
 
 Uploaded PNG and JPEG files are not stored in either database. They are files
-in `visualization/ui/uploads/` inside the `visual-ui` container.
+in `visualization/ui/uploads/` inside the `visual-ui` container. A TIFF upload
+is stored there as a `{id}.raster/` folder plus a preview `{id}.png` of at
+most 2048 px; the original TIFF is not kept. The folder holds `index.json`
+(size, pixel type, nodata, value range, georeferencing, and the offset and
+length of every tile) and one `level-N.bin` per zoom level. Level N keeps
+every 2^N-th pixel, so values such as fuel-model codes stay exact. Each tile is
+256 x 256 values per band, deflate-compressed. The format is described in
+`public/src/raster/rasterFormat.js`.
 
 Both APIs call `sequelize.sync({ alter: true })` on startup, so model changes
 alter tables directly. There are no migrations.

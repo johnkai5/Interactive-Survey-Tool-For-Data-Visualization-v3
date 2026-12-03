@@ -125,10 +125,11 @@ body {
     gap: 10px;
 }
 
-#zoom-container[hidden] {
-    display: none;
-    z-index: 1;
-}
+#zoom-container[hidden],
+#wrapper:not([data-has-visual="true"]) #zoom-container {
+     display: none;
+     z-index: 1;
+ }
 
 #wrapper {
     min-height: 100%;
@@ -181,7 +182,7 @@ body {
 .dropdownEditor .visual-element[dropdown-question],
 .setSelectable .visual-element.selectable,
 /* Treat lasso mode like create/delete for custom elements */
-:is(.create, .lasso, .delete) .visual-element.custom {
+:is(.create, .lasso, .delete, .none) .visual-element.custom {
     fill-opacity: 40% !important;
     stroke-opacity: 40% !important;
     filter: saturate(0.3) drop-shadow(0px 0px var(--visual-scale) blue) saturate(15);
@@ -501,6 +502,10 @@ button, input {
     max-width: 18rem;
 }
 
+#wrapper:not([data-has-visual="true"]) #tooltip-container {
+    display: none;
+}
+
 /* Per-element dropdown question popup; left and top are set next to the clicked element in JS */
 #dropdown-card {
     position: absolute;
@@ -553,9 +558,10 @@ button, input {
     gap: 10px;
 }
 
-#file-toolbar.hide {
-    display: none;
-}
+#file-toolbar.hide,
+#wrapper:not([data-has-visual="true"]) #file-toolbar {
+     display: none;
+ }
 
 /* match zoom button style */
 .file-icon {

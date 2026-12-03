@@ -118,6 +118,8 @@ const visualizerBase = {
 
     // called each time the SVG loads
     onLoadSvg: function() {
+		// set visualization toolbar to show
+		wrapper.dataset.hasVisual = "true"
         // send scale factor to CSS
         document.body.style.setProperty("--visual-scale", visualizationElement.scale / 80 + "px")
         document.body.style.setProperty("--zoom-scale", visualizationElement.scale / 80 + "px")

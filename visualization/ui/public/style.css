@@ -125,10 +125,11 @@ body {
     gap: 10px;
 }
 
-#zoom-container[hidden] {
-    display: none;
-    z-index: 1;
-}
+#zoom-container[hidden],
+#wrapper:not([data-has-visual="true"]) #zoom-container {
+     display: none;
+     z-index: 1;
+ }
 
 #wrapper {
     min-height: 100%;
@@ -501,6 +502,10 @@ button, input {
     max-width: 18rem;
 }
 
+#wrapper:not([data-has-visual="true"]) #tooltip-container {
+    display: none;
+}
+
 /* Per-element dropdown question popup; left and top are set next to the clicked element in JS */
 #dropdown-card {
     position: absolute;
@@ -553,9 +558,10 @@ button, input {
     gap: 10px;
 }
 
-#file-toolbar.hide {
-    display: none;
-}
+#file-toolbar.hide,
+#wrapper:not([data-has-visual="true"]) #file-toolbar {
+     display: none;
+ }
 
 /* match zoom button style */
 .file-icon {

@@ -1,4 +1,4 @@
-import { visualizationElement, svgElement, wrapper, debug, screenToSVG, page, visualContainer, autosave, staticvis, hoverDetails, sourceType } from "../visualizer.js"
+import { visualizationElement, svgElement, wrapper, debug, screenToSVG, page, visualContainer, autosave, staticvis, hoverDetails } from "../visualizer.js"
 import { findClickDetailTarget, findHoverDetailTarget } from "./elementEvents.js"
 
 // the element whose details are being edited, or null
@@ -19,8 +19,11 @@ export const detailTooltip = (visualizer) => {
     // calls every time the SVG is loaded
     decoratedVisualizer.onLoadSvg = function() {
         visualizer.onLoadSvg()
+		const isEditor = wrapper.classList.contains("editor")
+		if ((hoverDetails["enabled"] || isEditor) && !staticvis) {
+        document.getElementById("tooltip-container").removeAttribute("hidden");
+		}
         if (hoverDetails["enabled"] && !staticvis) {
-            document.getElementById("tooltip-container").removeAttribute("hidden");
             document.getElementById("tooltip-detail").removeAttribute("hidden");
         }
         markCreatedDetails()
@@ -42,7 +45,6 @@ export const detailTooltip = (visualizer) => {
     // calls on page DOM contents loaded as an editor
     decoratedVisualizer.onPageLoadAsEditor = function() {
         visualizer.onPageLoadAsEditor()
-        document.getElementById("tooltip-container").removeAttribute("hidden");
         document.getElementById("tooltip-setting").removeAttribute("hidden");
         document.getElementById("checkTooltip").addEventListener('change', function(e){
             hoverDetails["enabled"] = document.getElementById("checkTooltip").checked;
@@ -146,8 +148,7 @@ function enableDetailListeners() {
 
     // mouseenter does not bubble, so mouseover stands in for it
     visualContainer.addEventListener("mouseover", function(e) {
-        // A TIFF's tooltip shows pixel values (pixelTooltip.js) instead of element labels.
-        if (selection != null || sourceType() === "tiff") return
+        if (selection != null) return
         const item = findHoverDetailTarget(e.target, svgElement)
         if (item) showDetail(item)
     })

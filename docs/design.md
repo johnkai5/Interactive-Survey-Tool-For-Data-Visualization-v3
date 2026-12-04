@@ -225,8 +225,8 @@ take surveys on that machine or on its local network. Moving to a live server
 later would need a host, a domain, and TLS; those prerequisites stay listed in
 [risks.md](risks.md) as not needed for now.
 
-Partner agreement on local hosting as the target: TODO (record who agreed and
-when).
+Partner agreement: the project partner, Yue Zhang, agreed to local hosting as
+the production target.
 
 ### Staging and rollback
 

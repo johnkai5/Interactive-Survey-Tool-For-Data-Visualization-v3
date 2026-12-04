@@ -14,7 +14,7 @@ L × I. Rank 1 is the highest score.
 | Rank | ID | Type | Risk | L | I | Score | Owner | Response |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | R2 | Technical | Secret handling is not ready for production. | 3 | 3 | 9 | Kai Johnson | Move every secret to untracked, per-environment configuration and set new values before anyone hosts real surveys. Details are kept out of this public file. |
-| 2 | R1 | Business | The app is hosted only locally, with no live server planned, so participants can reach a survey only from the hosting machine or its local network. Local hosting as the target is not yet recorded as agreed by the partner. | 2 | 3 | 6 | Kai Johnson | Record the partner's agreement to local hosting in `docs/design.md` by 2027-01-15 (P2). Say in the README how participants reach a locally hosted survey. Revisit a live server if the partner needs remote participants. |
+| 2 | R1 | Business | The app is hosted only locally, with no live server planned, so participants can reach a survey only from the hosting machine or its local network. The partner agreed to this target. | 2 | 3 | 6 | Kai Johnson | Say in the README how participants reach a locally hosted survey. Revisit a live server if the partner needs remote participants. |
 | 3 | R3 | Technical | Dependencies are out of date and `npm audit` reports known vulnerabilities, including critical ones. The Docker base image (`node:18`) is past end of life. | 3 | 2 | 6 | Kai Johnson | Upgrade in small, reviewed pull requests, one major version at a time, with CI passing after each. Tracked in issue #31. |
 | 4 | R4 | Technical | The schema changes through `sync({ alter: true })` with no migrations or backups, so a model change can damage hosted data and a code rollback will not undo it. | 2 | 3 | 6 | Collin Vassallo | Back up both databases before each update. Move to migrations before real participant data exists. |
 | 5 | R5 | Technical | Uploaded images live on the `visual-ui` container's disk, so they are lost when the container is rebuilt. | 2 | 3 | 6 | Norman Nomie | Mount a named volume for `visualization/ui/uploads/` in the Compose file, or move images into storage that persists. Size it for TIFF uploads, which can store 1 GB or more each. |
@@ -27,10 +27,12 @@ L × I. Rank 1 is the highest score.
 
 | ID | Prerequisite | Needed for | Asked of | Asked by | Date asked | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1 | Production host or account | A live server, if one is ever needed | Project partner | Kai Johnson | Not asked | Not needed while the target is local hosting |
-| P2 | Partner agreement on local hosting as the target in `docs/design.md` and on the Definition of Shipped | R1; Definition of Shipped, winter week 3 | Project partner | Kai Johnson | Not yet asked; start by TODO | Open |
+| P1 | Production host or account | A live server, if one is ever needed | Yue Zhang (project partner) | Kai Johnson | Not asked | Not needed while the target is local hosting |
+| P2 | Partner agreement on local hosting as the target in `docs/design.md` | R1; Repo Checkpoint 2 milestone | Yue Zhang (project partner) | Kai Johnson | Asked | Agreed |
 | P3 | Domain name and TLS certificate for the participant link | Public participant links on a live server | Host owner, if P1 is ever needed | Kai Johnson | Not asked | Not needed while the target is local hosting |
-| P4 | Data handling or IRB requirements for participant responses, if any | Collecting real responses | Project partner | Kai Johnson | Not yet asked; start by TODO | Open |
+| P4 | Data handling or IRB requirements for participant responses, if any | Collecting real responses | Yue Zhang (project partner) | Kai Johnson | Not yet asked; start by 2027-01-04 | Open |
+| P5 | Partner agreement on the Definition of Shipped | Definition of Shipped, winter week 3 | Yue Zhang (project partner) | Kai Johnson | Not yet asked; start by 2027-01-04 | Open |
+| P6 | Three testers for the winter real-user sessions, introduced by the partner | Real-user sessions, first week of January 2027 | Yue Zhang (project partner) | Norman Nomie | Not yet asked; start by 2027-01-04 | Open |
 
 ## Plan for Staging and Rollback
 

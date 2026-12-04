@@ -4,7 +4,12 @@ This is the repo for version 3 of Interactive Survey Tools For Data Visualizatio
 Version 3 will build on the previous version by cleaning up the ui, converting the visual files into a more optimized type, and setting up the project for production.
 
 # Team Roster and Contact
-- Kali Pulanco: pulancop@oregonstate.edu
+Project partner: Yue Zhang
+
+Reviewer (checks on the team's progress; not a team member): Kali Pulanco,
+pulancop@oregonstate.edu
+
+Team members:
 - Kai Johnson: johnkai5@oregonstate.edu
 - Norman Nomie: nomien@oregonstate.edu
 - Collin Vassallo: vassallc@oregonstate.edu

@@ -200,33 +200,53 @@ alter tables directly. There are no migrations.
   `.env`, as described in the README. Source is bind-mounted into the
   containers.
 - **Production shape:** `docker-compose.prod.yml` runs the same six services
-  without bind mounts and with fixed internal URLs. It has never been deployed
-  by this team.
+  without bind mounts and with fixed internal URLs. It is kept for a possible
+  live server later and is not used while the target is local hosting.
 - **CI:** `.github/workflows/docker-compose-build.yml` builds and starts the
   stack, then runs `npm test`, on every pull request and push to `main`.
 
 ### Production target (walking skeleton for fall week 10)
 
-**Status: not yet decided or agreed.** No host has been chosen and the project
-partner has not been asked yet. Kai Johnson owns this decision and will ask the
-partner and record the outcome here by 2026-11-07. The candidates are an OSU
-server, partner-provided infrastructure, or a cloud VM, each running the
-`docker-compose.prod.yml` stack.
+**Target: local hosting.** This project will not run on a live server in the
+near future. "Deployed" here means the full stack runs from a tagged or named
+commit on `main` on the machine of whoever hosts it, by following the README
+quickstart (`docker compose up --build`), and serves the main app at
+`http://localhost:5000/` and visual-ui at `http://localhost:8000/`. There is no
+public production URL.
 
-Because this is a year-long project, the partner may decide not to deploy in
-fall. In that case this section will say why and name what ships instead, so
-the instruction team can agree an equivalent milestone.
+**Status (2026-12-03): met.** The walking skeleton, the thinnest slice that
+crosses every service, runs this way: a researcher registers, uploads an SVG,
+adds one Select Elements question, and publishes, and a participant answers
+through the link. CI builds and starts the same Compose stack and runs
+`npm test` against it on every pull request and push to `main`.
 
-If it is deployed, the walking skeleton is the thinnest slice that crosses
-every service: a researcher registers, uploads an SVG, adds one Select Elements
-question, and publishes, and a participant answers through the link.
+Because the app is reachable only from the hosting machine, participants must
+take surveys on that machine or on its local network. Moving to a live server
+later would need a host, a domain, and TLS; those prerequisites stay listed in
+[risks.md](risks.md) as not needed for now.
 
-The approvals this needs are tracked in [risks.md](risks.md).
+Partner agreement on local hosting as the target: TODO (record who agreed and
+when).
 
 ### Staging and rollback
 
-Not planned yet. Staging and rollback depend on the production target, so they
-will be planned once the target is decided.
+- **Where changes are exercised first:** every pull request builds and starts
+  the full Compose stack in CI and runs `npm test` against it. Locally,
+  visualizations can be tried on the visual-ui test endpoint
+  (`http://localhost:8000/{VisualizationID}`), which writes to no database.
+  Developers run the stack on their own machines with their own databases, so
+  a change is exercised there before anyone hosting real surveys updates.
+- **Gate before the hosted copy changes:** the `main` ruleset requires a pull
+  request with one approving review and blocks force-pushes and deletion. It
+  does not yet list the CI build as a required status check, so a pull
+  request with red CI can still be merged; adding that check is tracked as R9
+  in [risks.md](risks.md).
+- **Rollback path:** whoever hosts the app updates only to tagged commits. To
+  roll back, check out the previous tag and run `docker compose up --build`
+  again. Because the schema changes through `sync({ alter: true })` and a code
+  rollback will not undo it, both databases are backed up with `mysqldump`
+  before every update and restored from that backup when a rollback must also
+  undo data changes (see R4 in [risks.md](risks.md)).
 
 ## Decisions Deferred on Purpose
 

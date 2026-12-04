@@ -70,9 +70,12 @@ These are limits the team did not choose:
   queryable with SQL.
 - **Course timeline.** The skeleton must be deployed by fall week 10 (Repo
   Checkpoint 2).
-- **Hosting and data handling.** No limits are known yet. They will be asked of
-  the partner together with the production target by 2026-11-07 (prerequisites
-  P1 and P4 in [risks.md](risks.md)).
+- **Hosting.** The project partner, Yue Zhang, set local hosting as the
+  production target. There will be no live server in the near future, so
+  participants reach a survey only from the hosting machine or its local
+  network (see "Production target" in [design.md](design.md)).
+- **Data handling.** No limits are known yet. Kai Johnson will ask the partner
+  by 2027-01-04 (prerequisite P4 in [risks.md](risks.md)).
 
 ## Success Metrics
 

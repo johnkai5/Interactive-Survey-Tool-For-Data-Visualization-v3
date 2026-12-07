@@ -1,0 +1,149 @@
+import { visualizationElement, visualContainer, page } from "../visualizer.js"
+import { findVisualElement } from "./elementEvents.js"
+import { actionHistory } from "./actionHistory.js"
+
+export const POINT_WRITE_IN_MODE = "selectPointsWriteIn"
+
+export const pointWriteIn = (visualizer) => {
+    const decorated = Object.create(visualizer)
+    let prompts = []
+    let selected = []
+    let activeId = null
+    let max = 0
+    let ready = false
+    let panel
+    let mouseDrag = false
+
+    function selectableElement(id) {
+        const element = visualizationElement.getElementById(id)
+        return element && element.localName !== "foreignObject" &&
+            visualizationElement.isSelectable(element) ? element : null
+    }
+
+    function render() {
+        const ids = new Set(selected.map(answer => answer.id))
+        for (const element of visualizationElement.visualElements) {
+            element.classList.toggle("selected", ids.has(element.getAttribute("visualId")))
+        }
+
+        const current = selected.find(answer => answer.id === activeId)
+        panel.replaceChildren()
+        panel.hidden = !current || prompts.length === 0
+        if (panel.hidden) return
+
+        for (const answer of current.answers) {
+            const label = document.createElement("label")
+            const input = document.createElement("textarea")
+            label.textContent = answer.prompt
+            input.className = "form-control"
+            input.value = answer.text
+            input.addEventListener("change", () => {
+                actionHistory.capture(receiver, () => {
+                    answer.text = input.value
+                })
+            })
+            label.appendChild(input)
+            panel.appendChild(label)
+        }
+
+        const deselect = document.createElement("button")
+        deselect.type = "button"
+        deselect.className = "btn btn-outline-secondary"
+        deselect.textContent = "Deselect area"
+        deselect.addEventListener("click", () => deselectArea(current.id))
+        panel.appendChild(deselect)
+    }
+
+    const receiver = {
+        read() {
+            return selected
+        },
+        restore(saved) {
+            selected = saved.map(entry => ({
+                id: entry.id,
+                answers: prompts.map((prompt, index) => ({
+                    prompt,
+                    text: entry.answers?.[index]?.prompt === prompt
+                        ? entry.answers[index].text
+                        : ""
+                }))
+            }))
+            render()
+        }
+    }
+
+    function deselectArea(id) {
+        if (panel.contains(document.activeElement)) document.activeElement.blur()
+        activeId = null
+        actionHistory.capture(receiver, () => {
+            receiver.restore(selected.filter(answer => answer.id !== id))
+        })
+    }
+
+    decorated.loadPointWriteInAnswers = function({ points, prompts: followUpPrompts, max: limit }) {
+        prompts = followUpPrompts
+        max = Number(limit)
+        activeId = null
+        receiver.restore(points.filter(entry => typeof entry?.id === "string" && selectableElement(entry.id)))
+        actionHistory.clear()
+        ready = true
+    }
+
+    decorated.getPointWriteInAnswers = function() {
+        if (panel.contains(document.activeElement)) document.activeElement.blur()
+        return receiver.read()
+    }
+
+    decorated.onFirstLoadSvg = function() {
+        visualizer.onFirstLoadSvg()
+        if (page.mode !== POINT_WRITE_IN_MODE) return
+
+        panel = document.getElementById("point-write-in-answers")
+        panel.addEventListener("mousedown", event => event.stopPropagation())
+        panel.addEventListener("keydown", event => {
+            if (event.key !== "Escape") return
+            document.activeElement.blur()
+            activeId = null
+            render()
+        })
+
+        visualContainer.addEventListener("mousedown", () => {
+            mouseDrag = false
+        })
+        visualContainer.addEventListener("mousemove", () => {
+            mouseDrag = true
+        })
+
+        visualContainer.addEventListener("click", event => {
+            if (!ready || page.mode !== POINT_WRITE_IN_MODE || mouseDrag) return
+
+            if (panel.contains(document.activeElement)) document.activeElement.blur()
+            const element = findVisualElement(event.target, visualizationElement.svg)
+            const id = element?.getAttribute("visualId")
+            if (id == null || !selectableElement(id)) {
+                activeId = null
+                render()
+                return
+            }
+
+            const alreadySelected = selected.some(answer => answer.id === id)
+            if (!alreadySelected && max > 0 && selected.length >= max) return
+            activeId = id
+            if (alreadySelected && prompts.length === 0) {
+                deselectArea(id)
+            } else if (alreadySelected) {
+                render()
+            } else {
+                actionHistory.capture(receiver, () => receiver.restore([...selected, { id }]))
+            }
+        })
+
+        page.addOption("Clear All Selections", POINT_WRITE_IN_MODE, () => {
+            if (panel.contains(document.activeElement)) document.activeElement.blur()
+            activeId = null
+            actionHistory.capture(receiver, () => receiver.restore([]))
+        })
+    }
+
+    return decorated
+}

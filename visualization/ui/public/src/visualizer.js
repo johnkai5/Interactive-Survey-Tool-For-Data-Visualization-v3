@@ -6,6 +6,7 @@ import {createSaveProgressGate, formatSavedStatus, setProgressVisible, setSaving
 import {expectOk, uploadTiff} from "./raster/rasterUpload.js"
 import {progressLabel, startUploadStatus} from "./raster/uploadStatus.js"
 import {serializeSvg} from "./svgSerialize.js"
+import { POINT_WRITE_IN_MODE } from "./features/pointWriteIn.js"
 
 export let debug = false
 let visualizer
@@ -995,6 +996,18 @@ function processMessage(event) {
     } else if (event.data?.setEditorMode) {
         if (fromTrustedEditorParent(event) && EDITOR_MODES_FROM_PARENT.includes(event.data.setEditorMode)) {
             page.mode = event.data.setEditorMode
+        }
+    } else if (event.data === "pointWriteInAnswers" || event.data?.loadPointWriteInAnswers) {
+        if (page.mode !== POINT_WRITE_IN_MODE || event.source !== window.parent) return
+        if (TRUSTED_PARENT_ORIGIN && event.origin !== TRUSTED_PARENT_ORIGIN) return
+
+        if (event.data === "pointWriteInAnswers") {
+            event.source.postMessage({
+                type: "pointWriteInAnswers",
+                points: visualizer.getPointWriteInAnswers()
+            }, event.origin)
+        } else {
+            visualizer.loadPointWriteInAnswers(event.data.loadPointWriteInAnswers)
         }
     } else if (event.data == "coordinates") {
         let coordinates = []

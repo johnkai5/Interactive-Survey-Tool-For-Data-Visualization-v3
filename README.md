@@ -6,8 +6,8 @@ Version 3 will build on the previous version by cleaning up the ui, converting t
 # Team Roster and Contact
 Project partner: Yue Zhang
 
-Reviewer (checks on the team's progress; not a team member): Kali Pulanco,
-pulancop@oregonstate.edu
+Reviewer:
+- Kali Pulanco: pulancop@oregonstate.edu
 
 Team members:
 - Kai Johnson: johnkai5@oregonstate.edu

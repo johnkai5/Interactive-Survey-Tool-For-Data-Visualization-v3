@@ -86,6 +86,24 @@ function requestDropdownAnswers(onReply) {
     visualWindow.postMessage("dropdownAnswers", visualURL)
 }
 
+function requestPointWriteInAnswers(onGet) {
+    const visual = document.getElementById("displayedImage")
+    const origin = new URL(visual.src).origin
+
+    function receive(event) {
+        if (event.origin !== origin || event.source !== visual.contentWindow) return
+        if (event.data?.type !== "pointWriteInAnswers") return
+
+        window.removeEventListener("message", receive)
+        onGet(event.data.points)
+    }
+
+    window.addEventListener("message", receive)
+    visual.contentWindow.postMessage("pointWriteInAnswers", origin)
+}
+
+export const SELECT_POINTS_WRITE_IN_TYPE = "Select Points + Write-In"
+
 export const SELECT_DROPDOWN_TYPE = "Select Elements + Dropdown"
 
 const questionTypes = [
@@ -583,6 +601,68 @@ const questionTypes = [
             const visualWindow = document.getElementById("displayedImage").contentWindow
             visualWindow.postMessage({ markCoordinates: coordinates }, visualURL)  
             visualWindow.postMessage({ setMax: max }, visualURL) 
+        },
+    },
+
+    /****************************************************************************
+     * Select Points + Write-In
+    *****************************************************************************/
+    {
+        name: SELECT_POINTS_WRITE_IN_TYPE,
+        label: SELECT_POINTS_WRITE_IN_TYPE,
+        description: "Participants select highlighted areas and can answer follow-up questions for each area.",
+        hasRequired: true,
+        hasMinMax: true,
+        hasChoices: false,
+        hasFollowUpQuestions: true,
+        minText: "Minimum required selections",
+        maxText: "Maximum allowed selections",
+        requiresVisual: true,
+        visualModeLabel: "selectPointsWriteIn",
+        getPromptString: function(min, max) {
+            return Number(max) === 1
+                ? "Select one highlighted area"
+                : "Select highlighted areas"
+        },
+        checkRequirement: function(min, max, required, onFailure, onSuccess) {
+            requestPointWriteInAnswers(points => {
+                const minimum = Math.max(Number(min), required ? 1 : 0)
+
+                if (points.length < minimum) {
+                    onFailure(`Select at least ${minimum} area(s)`)
+                } else if (Number(max) > 0 && points.length > Number(max)) {
+                    onFailure(`Select no more than ${max} area(s)`)
+                } else {
+                    onSuccess()
+                }
+            })
+        },
+        getResponse: function(onGet) {
+            requestPointWriteInAnswers(points => {
+                onGet(points.length ? JSON.stringify(points) : "")
+            })
+        },
+        onVisualLoaded: function() {
+            const visual = document.getElementById("displayedImage")
+            const saved = document.getElementById("savedResponse").getAttribute("response")
+            let points = []
+
+            try {
+                const parsed = JSON.parse(saved)
+                if (Array.isArray(parsed)) points = parsed
+            } catch {
+                // An empty draft has no points to restore.
+            }
+
+            const prompts = document.getElementById("point-write-in-prompts").content
+                .split("|")
+                .map(prompt => prompt.trim())
+                .filter(Boolean)
+            const max = document.getElementById("requirements").getAttribute("max")
+
+            visual.contentWindow.postMessage({
+                loadPointWriteInAnswers: { points, prompts, max }
+            }, new URL(visual.src).origin)
         },
     },
     /**************************************************************************** 

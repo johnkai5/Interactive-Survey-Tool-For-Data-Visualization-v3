@@ -47,8 +47,8 @@ let pending = null
 // Bumped each time the popup opens or closes, so a file that finishes reading afterwards is dropped
 let readToken = 0
 // One player, so clicking another element stops the sound already playing instead of overlapping it.
-// Holds { audio, gain, volume }; gain is null where the Web Audio API is missing, and volume is the
-// sound's own volume, 1 for the file's own loudness.
+// Holds { audio, gain, volume, element }; gain is null where the Web Audio API is missing, volume is
+// the sound's own volume (1 for the file's own loudness), and element is what a participant clicked.
 let player = null
 // The participant's volume control, 0 to 1, applied on top of each sound's own volume. Kept in the
 // browser so it carries over to the next question, which loads a new page.
@@ -184,7 +184,13 @@ function enableListeners() {
         if (isEditor) return
 
         const sound = readElementSound(element)
-        if (sound) playSound(sound.src, sound.volume)
+        if (!sound) return
+        // Clicking the element whose sound is playing stops it; once it has finished, a click plays it again
+        if (player?.element === element && !player.audio.paused) {
+            stopSound()
+        } else {
+            playSound(sound.src, sound.volume, element)
+        }
     })
 
     // The wrapper pans on mousedown and cancels the default action, which would stop the popup's
@@ -436,11 +442,11 @@ function closeCard() {
     returnFocus = null
 }
 
-function playSound(src, volume = 1) {
+function playSound(src, volume = 1, element = null) {
     stopSound()
     const audio = new Audio(src)
     const gain = fadeControl(audio)
-    player = { audio, gain, volume }
+    player = { audio, gain, volume, element }
     if (gain) {
         // The fade in starts when sound actually starts, which can be a moment after play() for a large file
         audio.addEventListener("playing", () => rampTo(gain, loudness(), FADE_IN_SECONDS), { once: true })

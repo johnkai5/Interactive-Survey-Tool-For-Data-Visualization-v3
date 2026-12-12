@@ -38,6 +38,7 @@ Status: **Done** means the behavior exists at this commit.
 | FR-9 | A participant can take a published survey only while it is open. | Done | `__tests__/main/api/takeSurvey.js` |
 | FR-10 | A researcher can download a published survey's results as an Excel workbook, or as a ZIP with the workbook and images of marked responses. | Done | Given a survey with one response, when the researcher downloads results, then the workbook has one participant row. |
 | FR-11 | Clicking, hovering, and selecting visualization elements behave the same on large SVGs as on small ones. | Done | `__tests__/visualization/ui/elementEvents.js` |
+| FR-12 | The question editor and the Survey Settings tab save a researcher's changes without a save button, and warn only when a save fails. | Done | `__tests__/main/ui/autosave.js`, `__tests__/main/ui/questionEditAutosave.js`, `__tests__/main/ui/surveySettingsAutosave.js` |
 
 ## Non-Functional Requirements
 

@@ -133,12 +133,34 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
   - **Publishing** does not snapshot the SVG, so editing element questions
     after publishing changes them for later participants. Each answer keeps
     the question text it answered for this reason.
-  - **Changing type:** choosing another type in the question editor only
-    posts `{hideDropdownEditor}`, which hides the Element Questions tool. The
-    element questions stay in the SVG, so switching back or leaving without
-    saving loses nothing. They are removed only when the new type is saved:
-    `PATCH /questions/:id` strips them (`main/api/lib/dropdownQuestions.js`),
-    logging rather than failing if the visual API cannot be reached.
+  - **Changing type:** the question editor asks the researcher to confirm,
+    then posts `{hideDropdownEditor}`, which hides the Element Questions tool,
+    and autosaves the new type at once. `PATCH /questions/:id` strips the
+    element questions (`main/api/lib/dropdownQuestions.js`), logging rather
+    than failing if the visual API cannot be reached. The editor then reloads
+    the visual, whose copy of the SVG still has them and would write them back
+    on its next save.
+- **Question editor autosave** (`main/ui/public/src/autosave.js`, wired in
+  `questionEdit.js`) posts the whole form to the existing
+  `POST /questions/:id/PATCH` UI route 800 ms after the last edit,
+  and with `keepalive` on `pagehide`. It sends one save at a time, always
+  sends an empty `visualizationId` so the question's edited visual is not
+  re-imported, and fetches with `redirect: 'manual'`. Only the route's
+  redirect counts as success, because the UI server's error handler answers
+  200 with an error page. Importing or removing a visualization and Save
+  Changes still submit the form, because the page must reload.
+  `saveStatusCallbacks` drives the `#save-status` live region beside the
+  heading ("Saving…", then "Changes saved at" the time, the same wording as
+  the visualization editor). Save Changes and the `.unsaved` warnings are
+  hidden until a save fails.
+- **Survey Settings autosave** (`main/ui/public/src/surveySettingsEdit.js`)
+  uses the same autosaver to post the settings form to
+  `POST /surveyDesigns/:id/PATCH`. That form sends no `name`, so the generic
+  UI route must not fill in a default one (`main/ui/defaultName.js` only does
+  so on create or for a blank name). The same `#save-status` line sits beside
+  the Survey Details heading. It shows "Changes could not be saved" on
+  failure, when Save Settings also appears. The script also updates the
+  server-rendered Preview tab as the settings change.
 - **Editor features** (zoom and pan, select elements, mark points, region
   select, tooltips, export) are modules in
   `visualization/ui/public/src/features/`. Start from

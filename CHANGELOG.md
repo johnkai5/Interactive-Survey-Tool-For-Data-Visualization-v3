@@ -6,12 +6,20 @@ All notable user-visible changes to this project are documented in this file.
 
 ### Added
 
+- The question editor and the Survey Settings tab now save your changes
+  automatically, shortly after you stop typing and again when you leave the
+  page. Next to the page heading, a status shows "Saving…" and then "Changes
+  saved at" the time, like the visualization editor. The Save Changes and Save
+  Settings buttons are hidden and only appear when a save fails, together with
+  a warning, so you can retry. The Survey Settings Preview tab follows your
+  edits as you type. Changing a Select Elements + Dropdown question to another type now
+  asks first, because saving the new type deletes its element questions.
 - New question type, Select Elements + Dropdown. In the visual editor, the
   new Element Questions tool adds a question with answer choices to any
   element. Participants click each highlighted element and pick an answer
   from its dropdown. Results and exports list each element with its question
-  and answer. Changing the question to another type keeps its element
-  questions until you click Save Changes, so switching back loses nothing.
+  and answer. Changing the question to another type deletes its element
+  questions once the new type is saved.
 - Visualizations can now be uploaded as TIFF files, including large GeoTIFF
   data such as 1 GB elevation or fuel rasters. The uploader's browser cuts the
   TIFF into tiles at several zoom levels while it uploads, so the server never
@@ -30,6 +38,8 @@ All notable user-visible changes to this project are documented in this file.
 
 ### Fixed
 
+- Saving a survey design's settings no longer renames it to "Untitled
+  Survey".
 - The CI workflow now runs `npm test` before `docker compose down`, so tests
   no longer run after the Docker stack has been shut down.
 - Visualizations with many SVG elements no longer slow down each time the

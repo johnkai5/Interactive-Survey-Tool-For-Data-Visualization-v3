@@ -1,4 +1,9 @@
 import questionTypes, { SELECT_DROPDOWN_TYPE } from "./questionTypes.mjs"
+import { createAutosaver, postForm, saveStatusCallbacks } from "./autosave.js"
+
+// Saving a type other than Select Elements + Dropdown makes the API delete the element questions,
+// and autosave saves the type change right away.
+export const LEAVE_DROPDOWN_WARNING = "Changing the question type will delete the questions on this visualization's elements. Continue?"
 
 document.addEventListener('DOMContentLoaded', () => {
     const questionType = document.getElementById("type")
@@ -17,32 +22,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const commentText = document.getElementById("commentText")
     let typeInfo = null
 
-    let oldStatus = {}
-    let newStatus = {}
-    function updateUnsavedWarning(){
-        if (JSON.stringify(oldStatus) == "{}") return
-        const showWarning = !(JSON.stringify(oldStatus) == JSON.stringify(newStatus))
-        const unsaved = document.getElementsByClassName("unsaved")
-        for (let alert of unsaved){
-            if (showWarning){ // honestly the funniest way to compare two dicts
-                alert.removeAttribute("hidden")
-            } else {
-                alert.setAttribute("hidden", "true")
-            }
-        }
+    const form = document.getElementById("question-form")
+
+    // Created once the page has set up its fields, so the load-time updates below are not saved
+    let autosaver = null
+    function onChange() {
+        autosaver?.schedule()
     }
 
     // making min connected to required
     // if not required min should be 0 and the input field is readonly
     function updateMinReadOnlyStatus() {
-        newStatus["required"] = requiredElement.checked
-        updateUnsavedWarning()
         if (!requiredElement.checked) {
             minElement.value = 0
             minElement.setAttribute("readonly", "true")
         } else {
             minElement.removeAttribute("readonly")
         }
+        onChange()
     }
 
     // update on page load
@@ -51,24 +48,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // update whenever required box is checked/unchecked
     requiredElement.addEventListener("change", updateMinReadOnlyStatus)
     commentElement.addEventListener("change", (event) =>{
-        newStatus["comment"] = event.target.checked
         if (event.target.checked){
             commentDiv.removeAttribute("hidden")
         } else {
             commentDiv.setAttribute("hidden", "true")
         }
-        updateUnsavedWarning()
+        onChange()
     })
     // hide on initiation
     if (!commentElement.checked){
         commentDiv.setAttribute("hidden", "true")
     }
 
-    // update whenever placeholder text is changed
-    commentText.addEventListener("change", (event) => {
-        newStatus["commentText"] = event.target.checked
-        updateUnsavedWarning()
-    })
+    // "input" saves while the user types; "change" alone waits for the field to lose focus
+    commentText.addEventListener("input", onChange)
 
     // update the min and max when out of bounds
     minElement.addEventListener('input', (event) => {
@@ -80,9 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (setValue < 0){
             minElement.value = 0
         }
-        newStatus["min"] = minElement.value
-        newStatus["max"] = maxElement.value
-        updateUnsavedWarning()
+        onChange()
     })
 
     maxElement.addEventListener('input', (event) => {
@@ -94,9 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (setValue< 0){
             maxElement.value = 0
         }
-        newStatus["min"] = minElement.value
-        newStatus["max"] = maxElement.value
-        updateUnsavedWarning()
+        onChange()
     })
 
 
@@ -104,8 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateContent() {
         // get info about question type
         typeInfo = questionTypes.filter(type => type.name == questionType.value)[0]
-        newStatus["questionType"] = questionType.value
-        updateUnsavedWarning()
+        onChange()
 
         // update description
         typeDescription.textContent = typeInfo.description
@@ -155,30 +143,42 @@ document.addEventListener('DOMContentLoaded', () => {
     visualFrame?.addEventListener("load", sendEditorMode)
     sendEditorMode()
 
-    // Leaving Select Elements + Dropdown only hides its tool. The element questions are deleted by the API
-    // when the new type is saved, so switching away and back before saving keeps them.
+    // The visual keeps its own copy of the SVG, so after the API strips the element questions it must
+    // reload, or its next save would write them back.
+    function reloadVisual() {
+        if (visualFrame) visualFrame.src = visualFrame.src
+    }
+
+    // Leaving Select Elements + Dropdown hides its tool at once. The API deletes the element questions
+    // when the new type is saved, which autosave does right away, so the user confirms first.
     let previousType = typeInfo
     questionType.addEventListener("change", () => {
+        const leavingDropdown = previousType.name === SELECT_DROPDOWN_TYPE && questionType.value !== SELECT_DROPDOWN_TYPE
+        if (leavingDropdown && visualFrame && !window.confirm(LEAVE_DROPDOWN_WARNING)) {
+            questionType.value = previousType.name
+            return
+        }
         updateContent()
-        if (previousType.name === SELECT_DROPDOWN_TYPE && typeInfo.name !== SELECT_DROPDOWN_TYPE) {
+        if (leavingDropdown) {
             postToVisual({ hideDropdownEditor: true })
         }
         sendEditorMode()
         previousType = typeInfo
+        if (leavingDropdown && visualFrame) {
+            autosaver.flush().then(reloadVisual)
+        }
     })
 
     const textEntry = document.getElementById("text")
-    textEntry.addEventListener("change", (event) =>{
-        newStatus["text"] = event.target.value
-        updateUnsavedWarning()
-    })
+    textEntry.addEventListener("input", onChange)
 
+    // Importing a visualization still submits the whole form, because the page must reload to show it.
+    // The submit carries every field, so autosave stops rather than send a save alongside it.
     const visualizationDropdown = document.getElementById("visualizationId")
     visualizationDropdown.addEventListener("change", (event) => {
-        newStatus["visualization"] = event.target.value
-        updateUnsavedWarning()
         if (event.target.value != ""){
-            document.getElementById("question-form").submit()
+            autosaver.detach()
+            form.submit()
         }
     })
 
@@ -186,9 +186,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const saveQuestionButton = document.getElementById("save-question-button")
     saveQuestionButton.addEventListener("click", (event) => {
         event.preventDefault()
+        autosaver.detach()
         // save without resending the import
         document.getElementById("visualizationId").value = ""
-        document.getElementById("question-form").submit()
+        form.submit()
     })
     
     // removing a visual
@@ -197,8 +198,9 @@ document.addEventListener('DOMContentLoaded', () => {
         removeVisualButton.addEventListener("click", (event) => {
             // negative number removes visualization
             event.preventDefault()
+            autosaver.detach()
             visualizationDropdown.value = "-1"
-            document.getElementById("question-form").submit()
+            form.submit()
         })
     }
 
@@ -209,8 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
         )
         const choices = items.join("|")
         document.getElementById("choices").value = choices
-        newStatus["choices"] = choices
-        updateUnsavedWarning()
+        onChange()
     }
 
     function createChoice(value){
@@ -264,17 +265,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     })
     
-    // parse changes
-    oldStatus["text"] = textEntry.value
-    oldStatus["questionType"] = questionType.value
-    oldStatus["choices"] = savedChoices
-    oldStatus["min"] = minElement.value
-    oldStatus["max"] = maxElement.value
-    oldStatus["visualization"] = visualizationDropdown.value
-    oldStatus["required"] = requiredElement.checked
-    oldStatus["comment"] = commentElement.checked
-    oldStatus["commentText"] = commentText.value
-    newStatus = JSON.parse(JSON.stringify(oldStatus))
-    updateUnsavedWarning()
+    // Matches what a native submit of the form sends, so the UI server treats both the same.
+    // visualizationId is always empty: a selected value would re-import the visualization over this
+    // question's edited copy, and -1 would delete it.
+    function serializeForm() {
+        const body = new URLSearchParams(new FormData(form))
+        body.set("visualizationId", "")
+        return body.toString()
+    }
+
+    // On failure the unsaved-changes warnings replace the status, since then the edits really are unsaved
+    autosaver = createAutosaver({
+        serialize: serializeForm,
+        send: (body, options) => postForm(form.action, body, options),
+        ...saveStatusCallbacks({
+            status: document.getElementById("save-status"),
+            button: saveQuestionButton,
+            warnings: document.getElementsByClassName("unsaved")
+        })
+    })
+
+    // Saves edits made inside the debounce window when the user leaves, e.g. via the back link
+    window.addEventListener("pagehide", () => autosaver.flushOnLeave())
 })
 

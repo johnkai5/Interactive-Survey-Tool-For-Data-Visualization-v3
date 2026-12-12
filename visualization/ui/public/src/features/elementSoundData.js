@@ -4,6 +4,9 @@
 // A sound is stored on its SVG element as a base64 data URL, like the dropdown question attributes,
 // so it is saved and exported with the visual and needs no database or API change.
 
+export const TOOLTEXT_SOUND_EDITOR = "Add Sound"
+export const MODELABEL_SOUND_EDITOR = "soundEditor"
+
 export const SOUND_ATTRIBUTE = "element-sound"
 // Only for showing the survey maker which file is attached; playback never reads it
 export const SOUND_NAME_ATTRIBUTE = "element-sound-name"

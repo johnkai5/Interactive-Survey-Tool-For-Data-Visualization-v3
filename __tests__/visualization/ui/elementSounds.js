@@ -98,10 +98,15 @@ async function pickFile(file) {
 beforeEach(() => {
     window.localStorage.clear()
     players = []
+    // Reports paused like a real player, so a click can tell whether its sound is still playing
     global.Audio = jest.fn(function(src) {
         this.src = src
-        this.play = jest.fn(() => Promise.resolve())
-        this.pause = jest.fn()
+        this.paused = true
+        this.play = jest.fn(() => {
+            this.paused = false
+            return Promise.resolve()
+        })
+        this.pause = jest.fn(() => { this.paused = true })
         this.addEventListener = jest.fn()
         players.push(this)
     })
@@ -115,6 +120,8 @@ describe('participants', () => {
         for (const mode of ["selectElements", "selectDropdown", "markPoints", "highlight"]) {
             visualizer.page.mode = mode
             click(rect("1"))
+            // The sound finishes before the next click, which would otherwise stop it
+            players.at(-1).paused = true
         }
 
         expect(players.map(player => player.src)).toEqual([MP3, MP3, MP3, MP3])
@@ -178,9 +185,10 @@ describe('participants', () => {
             jest.useFakeTimers()
             load()
             rect("1").setAttribute("element-sound", MP3)
+            rect("2").setAttribute("element-sound", MP3)
 
             click(rect("1"))
-            click(rect("1"))
+            click(rect("2"))
 
             expect(gains[0].gain.linearRampToValueAtTime).toHaveBeenCalledWith(0, 2.04)
             expect(players[0].pause).not.toHaveBeenCalled()
@@ -213,11 +221,13 @@ describe('participants', () => {
         test('one audio context is shared by every sound', () => {
             load()
             rect("1").setAttribute("element-sound", MP3)
+            rect("2").setAttribute("element-sound", MP3)
 
             click(rect("1"))
-            click(rect("1"))
+            click(rect("2"))
 
             expect(window.AudioContext).toHaveBeenCalledTimes(1)
+            expect(gains).toHaveLength(2)
         })
 
         test('a sound still plays, without fading, if the audio context refuses', () => {
@@ -225,14 +235,64 @@ describe('participants', () => {
             window.AudioContext = jest.fn(() => { throw new Error("no audio") })
             load()
             rect("1").setAttribute("element-sound", MP3)
+            rect("2").setAttribute("element-sound", MP3)
 
             click(rect("1"))
-            click(rect("1"))
+            click(rect("2"))
 
             expect(players[1].play).toHaveBeenCalled()
             expect(players[0].pause).toHaveBeenCalled()
             warn.mockRestore()
         })
+    })
+
+    test('clicking the element again while its sound plays stops it', () => {
+        load()
+        rect("1").setAttribute("element-sound", MP3)
+
+        click(rect("1"))
+        click(rect("1"))
+
+        expect(players).toHaveLength(1)
+        expect(players[0].pause).toHaveBeenCalled()
+    })
+
+    test('clicking it a third time plays it again', () => {
+        load()
+        rect("1").setAttribute("element-sound", MP3)
+
+        click(rect("1"))
+        click(rect("1"))
+        click(rect("1"))
+
+        expect(players).toHaveLength(2)
+        expect(players[1].paused).toBe(false)
+    })
+
+    test('clicking it after its sound has finished plays it again', () => {
+        load()
+        rect("1").setAttribute("element-sound", MP3)
+
+        click(rect("1"))
+        players[0].paused = true
+        click(rect("1"))
+
+        expect(players).toHaveLength(2)
+        expect(players[1].play).toHaveBeenCalled()
+    })
+
+    test('a speaker stops when clicked again too', () => {
+        load()
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "text")
+        icon.classList.add("visual-element", "custom", "speaker-icon")
+        icon.setAttribute("element-sound", MP3)
+        document.querySelector("svg").appendChild(icon)
+
+        click(icon)
+        click(icon)
+
+        expect(players).toHaveLength(1)
+        expect(players[0].pause).toHaveBeenCalled()
     })
 
     test('dragging to pan does not play the sound', () => {
@@ -773,6 +833,7 @@ describe('volume', () => {
         slide(participantSlider(), 50, ["input"])
 
         expect(players[0].volume).toBe(0.4)
+        players[0].paused = true
         click(rect("1"))
         expect(players[1].volume).toBe(0.4)
     })

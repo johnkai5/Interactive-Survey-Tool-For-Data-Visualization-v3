@@ -539,7 +539,7 @@ button, input {
     display: none;
 }
 
-/* Participants' volume for element sounds; placed at the top centre with Bootstrap classes */
+/* Participants' volume for element sounds; placed at the top right with Bootstrap classes */
 #participant-volume-control {
     z-index: 11;
     width: 16rem;

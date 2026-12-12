@@ -158,9 +158,10 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
     plays only if it is base64 audio of an allowed type
     (`isSafeSoundSource`). Remote URLs are refused, so an imported SVG cannot
     make participants' browsers fetch anything.
-  - **Editing:** the Add Sound tool (`soundEditor` mode), placed right below
-    Create Lasso in the Tools menu, is added in the
-    editor and on the debug page for every visual except TIFFs. Clicking an
+  - **Editing:** the Add Sound tool (`soundEditor` mode) is added by
+    `selectElements.js` with the other element tools, right below Create
+    Lasso, so it appears in the editor and on the debug page for every visual
+    except TIFFs. Its name and mode are in `elementSoundData.js`. Clicking an
     element opens a popup to pick, preview, save, or remove its sound. The
     element being edited gets the `sound-editing` class, which is removed on
     close and whenever an SVG loads so it is never stored.

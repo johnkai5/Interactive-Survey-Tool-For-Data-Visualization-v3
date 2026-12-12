@@ -21,7 +21,8 @@ All notable user-visible changes to this project are documented in this file.
   then drag it to move it or use its Size slider to resize it. Participants
   see a green glow on elements with a sound and hear it when they click the
   element or speaker, in every question type, along with whatever else the
-  click does. A volume slider at the top of the visualization turns every
+  click does; clicking it again while it plays stops it. A volume slider at
+  the top right of the visualization turns every
   sound up or down and is remembered for the next question. A new sound fades
   out the one playing instead of cutting it off. Sounds are saved and exported
   with the visualization. The tool is hidden for TIFF visualizations.

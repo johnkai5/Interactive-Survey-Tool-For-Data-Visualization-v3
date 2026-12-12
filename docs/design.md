@@ -189,7 +189,8 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
   - **Playing:** in the participant role, clicking an element with a sound
     plays it in every mode, without stopping the click's other effects.
     Static previews (`?static=true`) and drags do not play. One player is
-    shared, so a new sound or a mode change stops the previous one. Sounds go
+    shared, so a new sound or a mode change stops the previous one, and
+    clicking the element whose sound is playing stops it. Sounds go
     through one Web Audio `GainNode` each and fade in over 10 ms and out over
     40 ms, because cutting a waveform part-way through a cycle pops. Where
     the Web Audio API is missing they play and stop without fading.
@@ -198,7 +199,7 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
     heard at once if the sound is playing and saved on release. Above 100
     needs the Web Audio gain; without it a sound can only be made quieter.
     Participants get a volume control (`#participant-volume-control`, top
-    centre of the visual) whenever the visual has a playable sound. It
+    right of the visual) whenever the visual has a playable sound. It
     multiplies every sound's own volume and is kept in `localStorage`
     (`elementSoundVolume`), so it carries over to the next question. Editors
     and static previews do not get it.

@@ -175,6 +175,38 @@
         </div>
       </div>
     </div>
+
+    <!-- Popup for per-element sounds and speaker icons (features/elementSounds.js) -->
+    <div id="sound-card" class="card shadow-sm" role="dialog" aria-label="Element sound" hidden>
+      <div class="card-body p-3">
+        <label id="sound-label" for="sound-file-input" class="form-label mb-2">Sound for this element</label>
+        <input id="sound-file-input" class="form-control mb-2" type="file">
+        <p id="sound-current" class="small mb-0"></p>
+        <div id="sound-size-group" class="mt-3" hidden>
+          <label for="sound-size" class="form-label mb-1">Size</label>
+          <input id="sound-size" class="form-range" type="range">
+        </div>
+        <div id="sound-volume-group" class="mt-3">
+          <label for="sound-volume" class="form-label mb-1">Volume <span id="sound-volume-value">100%</span></label>
+          <input id="sound-volume" class="form-range" type="range">
+        </div>
+        <p id="sound-error" class="text-danger small mb-0 mt-2" hidden></p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button id="sound-play" class="btn btn-outline-primary" type="button">Play</button>
+          <button id="sound-save" class="btn btn-primary" type="button">Save</button>
+          <button id="sound-remove" class="btn btn-outline-danger" type="button">Remove sound</button>
+          <button id="sound-cancel" class="btn btn-outline-secondary" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Volume for element sounds while taking a survey (features/elementSounds.js) -->
+    <div id="participant-volume-control" class="card shadow-sm position-absolute top-0 start-50 translate-middle-x mt-2" hidden>
+      <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
+        <label for="participant-volume" class="form-label mb-0 text-nowrap"><span aria-hidden="true">&#x1F50A;</span> Volume</label>
+        <input id="participant-volume" class="form-range" type="range" min="0" max="100" step="5" value="100">
+      </div>
+    </div>
   </div>
 
 </body>

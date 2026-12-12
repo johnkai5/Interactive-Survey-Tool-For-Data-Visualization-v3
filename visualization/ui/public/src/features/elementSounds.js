@@ -1,13 +1,9 @@
-// Per-element sounds (issue #58). Survey makers attach a sound to an element with the editor's
-// Add Sound tool, or click empty space to place a speaker icon that holds one. Participants hear
-// the sound when they click the element or icon, in every question type, alongside whatever else the
-// click does there (selecting, opening a dropdown question, and so on).
-// Storage, validation and speaker icon helpers are in ./elementSoundData.js.
+// Per-element sounds (issue #58): the Add Sound tool's popup, speaker icons, and playback. Helpers are in
+// ./elementSoundData.js. The tool's button is added by selectElements.js with the other element tools.
 
-import { visualizationElement, wrapper, page, visualContainer, autosave, sourceType, staticvis, debug, screenToSVG } from "../visualizer.js"
+import { visualizationElement, wrapper, page, visualContainer, autosave, staticvis, screenToSVG } from "../visualizer.js"
 import { findVisualElement } from "./elementEvents.js"
 import { placeCard, anchorCard, followCard, isDrag } from "./dropdownQuestionData.js"
-import { TOOLTEXT_LASSO } from "./selectElements.js"
 import {
     readElementSound,
     writeElementSound,
@@ -27,11 +23,10 @@ import {
     SOUND_ATTRIBUTE,
     SOUND_VOLUME_ATTRIBUTE,
     SOUND_VOLUME_RANGE,
-    SPEAKER_SIZE_RANGE
+    SPEAKER_SIZE_RANGE,
+    MODELABEL_SOUND_EDITOR
 } from "./elementSoundData.js"
 
-const MODELABEL_EDITOR = "soundEditor"
-const TOOLTEXT_EDITOR = "Add Sound"
 // Removed when the popup closes and whenever an SVG loads, so it never stays in the stored SVG
 const EDITING_CLASS = "sound-editing"
 
@@ -74,14 +69,6 @@ export const elementSounds = (visualizer) => {
     decoratedVisualizer.onPageLoadAsEditor = function() {
         visualizer.onPageLoadAsEditor()
         isEditor = true
-    }
-
-    decoratedVisualizer.onFirstLoadSvg = function() {
-        visualizer.onFirstLoadSvg()
-        // A TIFF is one picture with no elements to attach sounds to. Switching between TIFF and other
-        // images reloads the page (visualizer.js), so checking once here is enough. The debug page gets
-        // the tool too, like the other element tools in selectElements.js.
-        if ((isEditor || debug) && sourceType() !== "tiff") placeAfterLasso(page.addTool(TOOLTEXT_EDITOR, MODELABEL_EDITOR))
     }
 
     decoratedVisualizer.onLoadSvg = function() {
@@ -129,7 +116,6 @@ function enableListeners() {
         participantVolume: document.getElementById("participant-volume")
     }
     ui.fileInput.accept = SOUND_ACCEPT
-    // The ranges hold exactly min, max and step, so they set up the sliders directly
     Object.assign(ui.size, SPEAKER_SIZE_RANGE)
     Object.assign(ui.volume, SOUND_VOLUME_RANGE)
     participantVolume = loadParticipantVolume()
@@ -143,7 +129,7 @@ function enableListeners() {
     // Pressing a speaker icon in the tool drags it instead of panning. This listener is on
     // visualContainer, inside the wrapper, so stopping the event here keeps the wrapper from panning.
     visualContainer.addEventListener("mousedown", evt => {
-        if (page.mode !== MODELABEL_EDITOR || evt.button !== 0) return
+        if (page.mode !== MODELABEL_SOUND_EDITOR || evt.button !== 0) return
         const element = findVisualElement(evt.target, visualizationElement?.svg)
         if (!isSpeakerIcon(element)) return
         evt.preventDefault()
@@ -181,7 +167,7 @@ function enableListeners() {
 
         // Checked by mode rather than role, so the debug page, which is a participant page with the
         // editor tools added, edits sounds in this tool and plays them everywhere else.
-        if (page.mode === MODELABEL_EDITOR) {
+        if (page.mode === MODELABEL_SOUND_EDITOR) {
             // A foreignObject wraps an uploaded picture, which is the background, so clicking it counts
             // as clicking empty space; sounds go on the elements drawn over it.
             if (element && element.tagName !== "foreignObject") {
@@ -345,14 +331,6 @@ function fullWidth() {
     return visualizationElement.defaultWidth || visualizationElement.viewW
 }
 
-// addTool appends, and this tool is added after selectElements has added all of its tools, so the button
-// is moved to sit right below Create Lasso. If that tool is missing it stays at the end of the menu.
-function placeAfterLasso(button) {
-    const lasso = Array.from(button?.parentElement?.children || [])
-        .find(element => element !== button && element.textContent === TOOLTEXT_LASSO)
-    lasso?.after(button)
-}
-
 function placeSpeaker(evt) {
     const svg = visualizationElement?.svg
     if (!svg) return
@@ -475,7 +453,6 @@ function playSound(src, volume = 1) {
     audio.play().catch(error => console.warn("Element sound could not play:", error))
 }
 
-// The sound's own volume times the participant's
 function loudness() {
     return player ? player.volume * participantVolume : 0
 }

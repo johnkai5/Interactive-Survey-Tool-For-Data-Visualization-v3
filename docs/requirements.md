@@ -38,6 +38,7 @@ Status: **Done** means the behavior exists at this commit.
 | FR-9 | A participant can take a published survey only while it is open. | Done | `__tests__/main/api/takeSurvey.js` |
 | FR-10 | A researcher can download a published survey's results as an Excel workbook, or as a ZIP with the workbook and images of marked responses. | Done | Given a survey with one response, when the researcher downloads results, then the workbook has one participant row. |
 | FR-11 | Clicking, hovering, and selecting visualization elements behave the same on large SVGs as on small ones. | Done | `__tests__/visualization/ui/elementEvents.js` |
+| FR-12 | A researcher can attach an MP3, WAV, or OGG sound of up to 25 MB to a visualization element, or to a speaker icon they place and can drag and resize, and set each sound's volume, and a participant sees which elements have a sound, hears it when they click that element or icon, and can turn the volume up or down. | Done | `__tests__/visualization/ui/elementSoundData.js`, `__tests__/visualization/ui/elementSounds.js`, `__tests__/visualization/ui/visualizationElement.js` |
 
 ## Non-Functional Requirements
 

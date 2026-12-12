@@ -14,13 +14,9 @@ const template = fs.readFileSync(path.join(__dirname, '../../../visualization/ui
 const cardMarkup = template.match(/<div id="sound-card"[\s\S]*?\r?\n {4}<\/div>\r?\n/)[0]
 const volumeMarkup = template.match(/<div id="participant-volume-control"[\s\S]*?\r?\n {4}<\/div>\r?\n/)[0]
 
-// The tools selectElements.js adds before this feature loads, in the order the Tools menu shows them
-const EARLIER_TOOLS = ["Highlight Elements", "Set Selectable", "Create Box", "Create Lasso", "Delete Added Elements", "Edit Details"]
-
-function buildPage(tools = EARLIER_TOOLS) {
+function buildPage() {
     document.body.innerHTML = `
         <div id="wrapper">
-            <div class="tool-buttons">${tools.map(tool => `<button>${tool}</button>`).join("")}</div>
             <div id="visual-container">
                 <svg xmlns="http://www.w3.org/2000/svg">
                     <rect id="el-1" class="visual-element"></rect>
@@ -35,9 +31,9 @@ function buildPage(tools = EARLIER_TOOLS) {
 
 let visualizer, elementSounds, decorated, players
 
-function load({ editor = false, tiff = false, staticvis = false, debug = false, tools } = {}) {
+function load({ editor = false, staticvis = false } = {}) {
     jest.resetModules()
-    buildPage(tools)
+    buildPage()
     const svg = document.querySelector("svg")
     jest.doMock('../../../visualization/ui/public/src/visualizer.js', () => ({
         wrapper: document.getElementById("wrapper"),
@@ -50,22 +46,11 @@ function load({ editor = false, tiff = false, staticvis = false, debug = false, 
             setNotSelectable: jest.fn(el => el.classList.remove("selectable")),
             removeVisualElement: jest.fn(el => el.remove())
         },
-        // Appends a button like the real addTool, so the menu order can be checked
-        page: {
-            mode: "",
-            addTool: jest.fn(name => {
-                const button = document.createElement("button")
-                button.textContent = name
-                document.querySelector(".tool-buttons").appendChild(button)
-                return button
-            })
-        },
+        page: { mode: "" },
         autosave: { save: jest.fn() },
-        sourceType: () => (tiff ? "tiff" : null),
         // Screen and SVG coordinates are the same in these tests
         screenToSVG: (x, y) => ({ x, y }),
-        staticvis,
-        debug
+        staticvis
     }))
     visualizer = require('../../../visualization/ui/public/src/visualizer.js')
     elementSounds = require('../../../visualization/ui/public/src/features/elementSounds.js').elementSounds
@@ -296,38 +281,6 @@ describe('participants', () => {
 })
 
 describe('editor', () => {
-    test('adds the Add Sound tool for SVG and image visuals', () => {
-        load({ editor: true })
-
-        expect(visualizer.page.addTool).toHaveBeenCalledWith("Add Sound", "soundEditor")
-    })
-
-    test('puts the tool right below Create Lasso in the Tools menu', () => {
-        load({ editor: true })
-
-        const names = Array.from(document.querySelectorAll(".tool-buttons button"), button => button.textContent)
-        expect(names).toEqual(["Highlight Elements", "Set Selectable", "Create Box", "Create Lasso", "Add Sound", "Delete Added Elements", "Edit Details"])
-    })
-
-    test('leaves the tool at the end of the menu when there is no Create Lasso tool', () => {
-        load({ editor: true, tools: ["Highlight Elements", "Edit Details"] })
-
-        const names = Array.from(document.querySelectorAll(".tool-buttons button"), button => button.textContent)
-        expect(names).toEqual(["Highlight Elements", "Edit Details", "Add Sound"])
-    })
-
-    test('does not add the tool for a TIFF', () => {
-        load({ editor: true, tiff: true })
-
-        expect(visualizer.page.addTool).not.toHaveBeenCalled()
-    })
-
-    test('does not add the tool for participants', () => {
-        load()
-
-        expect(visualizer.page.addTool).not.toHaveBeenCalled()
-    })
-
     test('clicking in other tools neither opens the card nor plays', () => {
         load({ editor: true })
         rect("1").setAttribute("element-sound", MP3)
@@ -451,9 +404,9 @@ describe('editor', () => {
         expect(visualizer.autosave.save).not.toHaveBeenCalled()
     })
 
-    test('the debug page gets the tool, edits in it and plays sounds elsewhere', async () => {
-        load({ debug: true })
-        expect(visualizer.page.addTool).toHaveBeenCalledWith("Add Sound", "soundEditor")
+    test('the debug page edits sounds in the tool and plays them in other modes', async () => {
+        // The debug page is a participant page with the editor tools added
+        load()
 
         setMode("soundEditor")
         click(rect("2"))

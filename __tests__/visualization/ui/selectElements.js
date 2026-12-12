@@ -12,6 +12,7 @@ jest.mock('../../../visualization/ui/public/src/visualizer.js', () => ({
     svgElement: null,
     debug: false,
     page: { mode: 'selectElements', addOption: jest.fn(), addTool: jest.fn() },
+    sourceType: jest.fn(() => null),
     autosave: { save: jest.fn() },
     screenToSVG: jest.fn((x, y) => ({ x, y })),
 }))
@@ -119,4 +120,39 @@ test('clicks in other modes add no history', () => {
 
     expect(selected()).toEqual([])
     expect(actionHistory.canUndo).toBe(false)
+})
+
+// Last in the file: adding the tools also turns on box and lasso drawing, which the tests above do not expect
+describe('editor tools', () => {
+    function toolNames() {
+        return visualizer.page.addTool.mock.calls.map(call => call[0])
+    }
+
+    beforeEach(() => {
+        visualizer.page.addTool.mockClear()
+        visualizer.wrapper.classList.add('editor')
+    })
+
+    test('the Add Sound tool sits right below Create Lasso', () => {
+        decorated.onFirstLoadSvg()
+
+        expect(toolNames()).toEqual(['Highlight Elements', 'Set Selectable', 'Create Box', 'Create Lasso', 'Add Sound', 'Delete Added Elements', 'Edit Details'])
+        expect(visualizer.page.addTool).toHaveBeenCalledWith('Add Sound', 'soundEditor')
+    })
+
+    test('participants get no element tools, Add Sound included', () => {
+        visualizer.wrapper.classList.remove('editor')
+
+        decorated.onFirstLoadSvg()
+
+        expect(toolNames()).toEqual([])
+    })
+
+    test('a TIFF gets no element tools, Add Sound included', () => {
+        visualizer.sourceType.mockReturnValueOnce('tiff')
+
+        decorated.onFirstLoadSvg()
+
+        expect(toolNames()).toEqual([])
+    })
 })

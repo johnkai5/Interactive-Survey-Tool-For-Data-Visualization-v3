@@ -8,6 +8,7 @@ const app = express();
 
 const { buildSurveyZipBundle, streamSurveyZip } = require("./public/src/export/surveyZipExport");
 const { formatResponse } = require("./responseFormat");
+const { takeNavigationRequest, loadNeighbors, navigationTarget } = require("./questionNavigation");
 
 
 // Enable gzip compression for all responses
@@ -595,6 +596,7 @@ app.get('/questions/:id', async (req, res, next) => {
         const response = await api.get(req.originalUrl, withAuth(req.cookies.access_token))
         const designResponse = await api.get(`/surveyDesigns/${response.data.surveyDesignId}`, withAuth(req.cookies.access_token))
         const visualResponse = await api.get(`/users/${designResponse.data.userId}/visualizations`, withAuth(req.cookies.access_token))
+        const neighbors = await loadNeighbors(api, response.data.surveyDesignId, response.data.id, withAuth(req.cookies.access_token))
 
         let editQuestionTypes = []
         for (const type of questionTypes) {
@@ -619,6 +621,8 @@ app.get('/questions/:id', async (req, res, next) => {
             required: response.data.required,
             allowComment: response.data.allowComment,
             commentText: response.data.commentText,
+            hasPreviousQuestion: !!neighbors.previous,
+            hasNextQuestion: !!neighbors.next,
             visualURL: process.env.VISUAL_UI_URL,
             DEBUG: DEBUG,
             breadcrumbs: [
@@ -877,8 +881,16 @@ app.post('/questions/:id/PATCH', async (req, res, next) => {
         // convert to boolean before send
         req.body.allowComment = !!req.body.allowComment
         req.body.required = !!req.body.required
+        const direction = takeNavigationRequest(req.body)
 
         const response = await api.patch(req.originalUrl.split('/PATCH')[0], req.body, withAuth(req.cookies.access_token))
+
+        // Moves on only after the save succeeds, so a failed save leaves the user on the question
+        // they were editing
+        if (direction) {
+            return res.redirect(await navigationTarget(api, req.params.id, direction, withAuth(req.cookies.access_token)))
+        }
+
         const importVis = req.body.visualizationId
         if (importVis == ""){
             // redirect to top of page

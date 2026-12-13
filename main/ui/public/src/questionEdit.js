@@ -173,22 +173,45 @@ document.addEventListener('DOMContentLoaded', () => {
         updateUnsavedWarning()
     })
 
+    // Every submit sets the next-action field, because the browser can restore its old value when the
+    // user goes Back to this page, and a stale "next" would send a plain save to another question
+    function submitQuestionForm(nextAction = "") {
+        document.getElementById("next-action").value = nextAction
+        document.getElementById("question-form").submit()
+    }
+
     const visualizationDropdown = document.getElementById("visualizationId")
     visualizationDropdown.addEventListener("change", (event) => {
         newStatus["visualization"] = event.target.value
         updateUnsavedWarning()
         if (event.target.value != ""){
-            document.getElementById("question-form").submit()
+            submitQuestionForm()
         }
     })
 
     // save button behavior
+    function saveQuestion(nextAction) {
+        // save without resending the import
+        document.getElementById("visualizationId").value = ""
+        submitQuestionForm(nextAction)
+    }
+
     const saveQuestionButton = document.getElementById("save-question-button")
     saveQuestionButton.addEventListener("click", (event) => {
         event.preventDefault()
-        // save without resending the import
-        document.getElementById("visualizationId").value = ""
-        document.getElementById("question-form").submit()
+        saveQuestion()
+    })
+
+    // Saves first so moving to another question never drops unsaved edits; the server then redirects to
+    // the neighboring question, creating one when Next is pressed on the last question.
+    // Previous is not rendered on the first question.
+    document.getElementById("previous-question-button")?.addEventListener("click", (event) => {
+        event.preventDefault()
+        saveQuestion("previous")
+    })
+    document.getElementById("next-question-button").addEventListener("click", (event) => {
+        event.preventDefault()
+        saveQuestion("next")
     })
     
     // removing a visual
@@ -198,7 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // negative number removes visualization
             event.preventDefault()
             visualizationDropdown.value = "-1"
-            document.getElementById("question-form").submit()
+            submitQuestionForm()
         })
     }
 

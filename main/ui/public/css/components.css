@@ -215,6 +215,28 @@
 }
 .btn:hover { filter: brightness(0.98); }
 
+#question-nav {
+  display: flex;
+  gap: 12px;
+}
+
+#question-nav > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+#question-nav .btn {
+  width: 100%;
+  max-width: 260px;
+}
+
+#remove-visualization-button {
+  width: auto;
+  padding: 4px 14px;
+  font-size: 16px;
+  margin-bottom: -4.5px;
+}
+
 /* Responsive tweaks */
 @media (max-width: 600px) {
   .pill { padding: 8px 24px; }

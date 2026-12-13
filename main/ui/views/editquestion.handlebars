@@ -91,9 +91,12 @@
 
     {{#if visualizationContentId}}
         <br>
-        <div class="row">
+        <div class="row align-items-end">
             <div class="col">
                 <b>Edits made here will only affect this visualization instance.</b>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-danger" type="button" id="remove-visualization-button">Remove Visualization</button>
             </div>
         </div>
         <br>
@@ -105,17 +108,29 @@
                 <iframe id="displayedImage" src="{{visualURL}}" height="100%" width="100%"></iframe>
             {{/if}}
         </div>
-        <br>
-        <button class="btn btn-danger float-right" type="button" id="remove-visualization-button">Remove Visualization</button>
-        <br>
     {{/if}}    
 
     <br>
-    <div class="row">
-        <button class="btn btn-primary mr-3" id="save-question-button">Save Changes</button>
-        <div class="unsaved border border-warning alert-warning p-2" hidden>
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-            You have unsaved changes.
+    <input type="hidden" id="next-action" name="nextAction" value="">
+    <div id="question-nav">
+        <div class="text-left">
+            {{#if hasPreviousQuestion}}
+                <button class="btn btn-primary" type="button" id="previous-question-button" title="Saves this question, then opens the previous one">← Previous Question</button>
+            {{/if}}
+        </div>
+        <div class="text-center">
+            <button class="btn btn-success action-button-success" id="save-question-button">Save Changes</button>
+            <div class="unsaved border border-warning alert-warning p-2 mt-2" hidden>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                You have unsaved changes.
+            </div>
+        </div>
+        <div class="text-right">
+            {{#if hasNextQuestion}}
+                <button class="btn btn-primary" type="button" id="next-question-button" title="Saves this question, then opens the next one">Next Question →</button>
+            {{else}}
+                <button class="btn btn-primary" type="button" id="next-question-button" title="Saves this question, then opens a new one">+ New Question</button>
+            {{/if}}
         </div>
     </div>
 </form>

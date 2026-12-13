@@ -32,7 +32,9 @@ function renderPage(initialType) {
             <div id="min-line"><label id="min-label"></label><input type="number" id="min" value="0"></div>
             <div id="max-line"><label id="max-label"></label><input type="number" id="max" value="0"></div>
             <select id="visualizationId"><option value=""></option></select>
+            <input type="hidden" id="next-action" name="nextAction" value="">
             <button id="save-question-button"></button>
+            <button id="next-question-button" type="button"></button>
         </form>
         <iframe id="displayedImage" src="${VISUAL_ORIGIN}/1?editor=true"></iframe>
     `

@@ -660,9 +660,6 @@ const questionTypes = [
                 loadPointWriteInAnswers: { points, max }
             }, new URL(visual.src).origin)
 
-            visual.contentWindow.postMessage({
-                loadPointWriteInAnswers: { points, prompts, max }
-            }, new URL(visual.src).origin)
         },
     },
     /**************************************************************************** 

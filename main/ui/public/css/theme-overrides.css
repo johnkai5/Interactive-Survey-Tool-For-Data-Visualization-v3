@@ -612,19 +612,6 @@ html[data-theme="dark"] #question-form .form-control::placeholder {
     color: #9ca3af;
 }
 
-/* Save Changes button */
-html[data-theme="dark"] #save-question-button {
-    background-color: #D73F09;
-    border-color: #D73F09;
-    color: #ffffff;
-}
-
-html[data-theme="dark"] #save-question-button:hover {
-    background-color: #B23307;
-    border-color: #B23307;
-    color: #ffffff;
-}
-
 /* Add Choice button */
 html[data-theme="dark"] #add-choice-btn {
     background-color: #D73F09;

@@ -215,6 +215,31 @@
 }
 .btn:hover { filter: brightness(0.98); }
 
+/* Question editor's Previous / Save Changes / Next row. Three 260px buttons are wider than the
+   editor, so they share the row equally and shrink only as far as they must to stay on one line. */
+#question-nav {
+  display: flex;
+  gap: 12px;
+}
+
+#question-nav > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+#question-nav .btn {
+  width: 100%;
+  max-width: 260px;
+}
+
+/* Sits beside a line of text above the visual, so it is sized to that text rather than the
+   site's full-size buttons */
+#remove-visualization-button {
+  width: auto;
+  padding: 4px 14px;
+  font-size: 16px;
+}
+
 /* Responsive tweaks */
 @media (max-width: 600px) {
   .pill { padding: 8px 24px; }

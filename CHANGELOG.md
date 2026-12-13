@@ -6,6 +6,12 @@ All notable user-visible changes to this project are documented in this file.
 
 ### Added
 
+- The question editor has Previous Question and Next Question buttons at the
+  bottom, on either side of Save Changes, which is now green and centered.
+  Each button saves the question you are editing, then opens the question
+  before or after it, so you no longer have to return to the survey overview
+  between questions. On the last question, Next Question reads + New Question
+  and adds a question to the end of the survey.
 - New question type, Select Elements + Dropdown. In the visual editor, the
   new Element Questions tool adds a question with answer choices to any
   element. Participants click each highlighted element and pick an answer
@@ -58,6 +64,9 @@ All notable user-visible changes to this project are documented in this file.
   members moved to the Past Contributors list on the home page.
 - In the question editor, the Question Type field now comes before the
   Question Text field, since the type decides which other fields apply.
+- In the question editor, the Remove Visualization button is now smaller and
+  sits above the visualization, on the right of the note that edits only
+  affect this copy of it.
 
 ### Developer
 

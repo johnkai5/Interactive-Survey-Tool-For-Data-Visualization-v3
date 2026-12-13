@@ -166,6 +166,8 @@ body {
 }
 
 .selectElements .visual-element.selectable:hover,
+.selectPointsWriteIn .visual-element.selectable:not(.selected, foreignObject),
+.pointWriteInEditor .visual-element.selectable:not(foreignObject),
 .selectDropdown .visual-element[dropdown-question]:hover,
 .dropdownEditor .visual-element:not(foreignObject):hover,
 .dropdownEditor .visual-element.dropdown-editing,
@@ -178,6 +180,7 @@ body {
 }
 
 .selectElements .visual-element.selected,
+.selectPointsWriteIn .visual-element.selected,
 .selectDropdown .visual-element[dropdown-question],
 .dropdownEditor .visual-element[dropdown-question],
 .setSelectable .visual-element.selectable,

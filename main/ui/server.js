@@ -1002,7 +1002,6 @@ app.get('/takeSurvey/:hash', async (req, res, next) => {
                     total: response.data.questions.length,
                     percent: (((question.number - 1) / response.data.questions.length) * 100).toFixed(2),
                     choices: choices,
-                    pointWriteInPrompts: typeInfo.hasFollowUpQuestions ? question.choices : "",
                     prompt: typeInfo.getPromptString(question.min, question.max),
                     allowComment: question.allowComment,
                     commentText: question.commentText,

@@ -122,15 +122,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         // show choices section?
-        multiChoiceSection.hidden = !(typeInfo.hasChoices || typeInfo.hasFollowUpQuestions)
-
-        multiChoiceSection.querySelector("h6").textContent = typeInfo.hasFollowUpQuestions
-            ? "Follow-up Questions"
-            : "Question Choices"
-
-        document.getElementById("choice-input").placeholder = typeInfo.hasFollowUpQuestions
-            ? "Enter follow-up question"
-            : "Enter choice"
+        if (typeInfo.hasChoices)
+            multiChoiceSection.removeAttribute("hidden")
+        else
+            multiChoiceSection.setAttribute("hidden", "true")
 
         // show required line?
         if (typeInfo.hasRequired) 
@@ -163,26 +158,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Leaving Select Elements + Dropdown only hides its tool. The element questions are deleted by the API
     // when the new type is saved, so switching away and back before saving keeps them.
     let previousType = typeInfo
-    const listsByPurpose = new Map()
     questionType.addEventListener("change", () => {
         updateContent()
-        if (Boolean(previousType.hasFollowUpQuestions) !== Boolean(typeInfo.hasFollowUpQuestions)) {
-            const previousPurpose = Boolean(previousType.hasFollowUpQuestions)
-            const currentPurpose = Boolean(typeInfo.hasFollowUpQuestions)
-
-            listsByPurpose.set(previousPurpose, document.getElementById("choices").value)
-            const savedList = listsByPurpose.get(currentPurpose)
-
-            document.getElementById("choice-list").replaceChildren()
-            if (savedList) savedList.split("|").forEach(createChoice)
-
-            const input = document.getElementById("choice-input")
-            input.value = ""
-            input.setCustomValidity("")
-            updateChoices()
-        }
         if (previousType.name === SELECT_DROPDOWN_TYPE && typeInfo.name !== SELECT_DROPDOWN_TYPE) {
             postToVisual({ hideDropdownEditor: true })
+        }
+        if (previousType.editorMode === "pointWriteInEditor" && typeInfo.editorMode !== previousType.editorMode) {
+            postToVisual({ hidePointWriteInEditor: true })
         }
         sendEditorMode()
         previousType = typeInfo
@@ -223,15 +205,18 @@ document.addEventListener('DOMContentLoaded', () => {
         })
     }
 
-    function updateChoices(){
-        // sneakily edit #choices
-        const items = [...document.querySelectorAll("#choice-list li")].map(li =>
-            li.textContent.trim()
-        )
-        const choices = items.join("|")
-        document.getElementById("choices").value = choices
-        newStatus["choices"] = choices
-        updateUnsavedWarning()
+    function addChoice(){
+        const input = document.getElementById("choice-input")
+        let value = input.value.trim()
+        // remove the pipe
+        value = value.replace("|", "")
+        if (value == "") return
+
+        createChoice(value)
+
+        input.value = ""
+        input.focus()
+        updateChoices()
     }
 
     function createChoice(value){
@@ -284,10 +269,6 @@ document.addEventListener('DOMContentLoaded', () => {
         input.focus()
         updateChoices()
     }
-
-    document.getElementById("choice-input").addEventListener("input", event => {
-        event.target.setCustomValidity("")
-    })
 
     // adding/removing choices (multiple choice/radio)
     document.getElementById("add-choice-btn").addEventListener("click", () => {

@@ -614,11 +614,11 @@ const questionTypes = [
         hasRequired: true,
         hasMinMax: true,
         hasChoices: false,
-        hasFollowUpQuestions: true,
         minText: "Minimum required selections",
         maxText: "Maximum allowed selections",
         requiresVisual: true,
         visualModeLabel: "selectPointsWriteIn",
+        editorMode: "pointWriteInEditor",
         getPromptString: function(min, max) {
             return Number(max) === 1
                 ? "Select one highlighted area"
@@ -654,11 +654,11 @@ const questionTypes = [
                 // An empty draft has no points to restore.
             }
 
-            const prompts = document.getElementById("point-write-in-prompts").content
-                .split("|")
-                .map(prompt => prompt.trim())
-                .filter(Boolean)
             const max = document.getElementById("requirements").getAttribute("max")
+
+            visual.contentWindow.postMessage({
+                loadPointWriteInAnswers: { points, max }
+            }, new URL(visual.src).origin)
 
             visual.contentWindow.postMessage({
                 loadPointWriteInAnswers: { points, prompts, max }

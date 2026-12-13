@@ -1,18 +1,32 @@
-import { visualizationElement, visualContainer, page } from "../visualizer.js"
+import { visualizationElement, visualContainer, page, wrapper, autosave, sourceType } from "../visualizer.js"
 import { findVisualElement } from "./elementEvents.js"
 import { actionHistory } from "./actionHistory.js"
 
 export const POINT_WRITE_IN_MODE = "selectPointsWriteIn"
 
+export const POINT_WRITE_IN_EDITOR = "pointWriteInEditor"
+
+const PROMPTS_ATTRIBUTE = "data-write-in-prompts"
+
+function elementPrompts(element) {
+    if (!element) return []
+    try {
+        const prompts = JSON.parse(element.getAttribute(PROMPTS_ATTRIBUTE))
+        return Array.isArray(prompts) ? prompts.filter(prompt => typeof prompt === "string") : []
+    } catch {
+        return []
+    }
+}
+
 export const pointWriteIn = (visualizer) => {
     const decorated = Object.create(visualizer)
-    let prompts = []
     let selected = []
     let activeId = null
     let max = 0
     let ready = false
     let panel
     let mouseDrag = false
+    let editorTool
 
     function selectableElement(id) {
         const element = visualizationElement.getElementById(id)
@@ -28,7 +42,7 @@ export const pointWriteIn = (visualizer) => {
 
         const current = selected.find(answer => answer.id === activeId)
         panel.replaceChildren()
-        panel.hidden = !current || prompts.length === 0
+        panel.hidden = !current?.answers.length
         if (panel.hidden) return
 
         for (const answer of current.answers) {
@@ -61,7 +75,7 @@ export const pointWriteIn = (visualizer) => {
         restore(saved) {
             selected = saved.map(entry => ({
                 id: entry.id,
-                answers: prompts.map((prompt, index) => ({
+                answers: elementPrompts(selectableElement(entry.id)).map((prompt, index) => ({
                     prompt,
                     text: entry.answers?.[index]?.prompt === prompt
                         ? entry.answers[index].text
@@ -80,8 +94,7 @@ export const pointWriteIn = (visualizer) => {
         })
     }
 
-    decorated.loadPointWriteInAnswers = function({ points, prompts: followUpPrompts, max: limit }) {
-        prompts = followUpPrompts
+    decorated.loadPointWriteInAnswers = function({ points, max: limit }) {
         max = Number(limit)
         activeId = null
         receiver.restore(points.filter(entry => typeof entry?.id === "string" && selectableElement(entry.id)))
@@ -96,15 +109,19 @@ export const pointWriteIn = (visualizer) => {
 
     decorated.onFirstLoadSvg = function() {
         visualizer.onFirstLoadSvg()
-        if (page.mode !== POINT_WRITE_IN_MODE) return
+        if (page.mode !== POINT_WRITE_IN_MODE && !wrapper.classList.contains("editor")) return
 
         panel = document.getElementById("point-write-in-answers")
         panel.addEventListener("mousedown", event => event.stopPropagation())
         panel.addEventListener("keydown", event => {
             if (event.key !== "Escape") return
             document.activeElement.blur()
-            activeId = null
-            render()
+            if (page.mode === POINT_WRITE_IN_EDITOR) {
+                panel.hidden = true
+            } else {
+                activeId = null
+                render()
+            }
         })
 
         visualContainer.addEventListener("mousedown", () => {
@@ -115,11 +132,16 @@ export const pointWriteIn = (visualizer) => {
         })
 
         visualContainer.addEventListener("click", event => {
-            if (!ready || page.mode !== POINT_WRITE_IN_MODE || mouseDrag) return
-
-            if (panel.contains(document.activeElement)) document.activeElement.blur()
+            if (mouseDrag) return
             const element = findVisualElement(event.target, visualizationElement.svg)
             const id = element?.getAttribute("visualId")
+            if (page.mode === POINT_WRITE_IN_EDITOR && sourceType() !== "tiff") {
+                if (id != null && selectableElement(id)) editPrompts(element)
+                return
+            }
+            if (!ready || page.mode !== POINT_WRITE_IN_MODE) return
+
+            if (panel.contains(document.activeElement)) document.activeElement.blur()
             if (id == null || !selectableElement(id)) {
                 activeId = null
                 render()
@@ -129,7 +151,7 @@ export const pointWriteIn = (visualizer) => {
             const alreadySelected = selected.some(answer => answer.id === id)
             if (!alreadySelected && max > 0 && selected.length >= max) return
             activeId = id
-            if (alreadySelected && prompts.length === 0) {
+            if (alreadySelected && elementPrompts(element).length === 0) {
                 deselectArea(id)
             } else if (alreadySelected) {
                 render()
@@ -138,11 +160,62 @@ export const pointWriteIn = (visualizer) => {
             }
         })
 
+        if (page.mode !== POINT_WRITE_IN_MODE) return
         page.addOption("Clear All Selections", POINT_WRITE_IN_MODE, () => {
             if (panel.contains(document.activeElement)) document.activeElement.blur()
             activeId = null
             actionHistory.capture(receiver, () => receiver.restore([]))
         })
+    }
+
+    decorated.onChangeMode = function() {
+        visualizer.onChangeMode()
+        if (panel && wrapper.classList.contains("editor")) panel.hidden = true
+        if (page.mode === POINT_WRITE_IN_EDITOR && !editorTool && sourceType() !== "tiff") {
+            editorTool = page.addTool("Write-In Questions", POINT_WRITE_IN_EDITOR)
+        }
+        if (page.mode === POINT_WRITE_IN_EDITOR && editorTool) editorTool.hidden = false
+    }
+
+    decorated.hidePointWriteInEditor = function() {
+        if (editorTool) editorTool.hidden = true
+        if (page.mode === POINT_WRITE_IN_EDITOR) page.mode = "detailEditor"
+    }
+
+    function editPrompts(element) {
+        const label = document.createElement("label")
+        label.textContent = "Questions for this area (one per line)"
+        const input = document.createElement("textarea")
+        input.className = "form-control"
+        input.value = elementPrompts(element).join("\n")
+        label.appendChild(input)
+
+        const save = document.createElement("button")
+        save.type = "button"
+        save.className = "btn btn-primary"
+        save.textContent = "Save"
+        save.addEventListener("click", () => {
+            const prompts = input.value.split("\n").map(prompt => prompt.trim()).filter(Boolean)
+            if (prompts.length) element.setAttribute(PROMPTS_ATTRIBUTE, JSON.stringify(prompts))
+            else element.removeAttribute(PROMPTS_ATTRIBUTE)
+            panel.hidden = true
+            autosave.save()
+        })
+
+        const cancel = document.createElement("button")
+        cancel.type = "button"
+        cancel.className = "btn btn-outline-secondary"
+        cancel.textContent = "Cancel"
+        cancel.addEventListener("click", () => { panel.hidden = true })
+
+        panel.replaceChildren(label, save, cancel)
+        panel.hidden = false
+        const target = element.getBoundingClientRect()
+        const frame = wrapper.getBoundingClientRect()
+        panel.classList.remove("bottom-0", "end-0")
+        panel.style.setProperty("left", `${Math.max(0, Math.min(target.right - frame.left, frame.width - panel.offsetWidth))}px`)
+        panel.style.setProperty("top", `${Math.max(0, Math.min(target.top - frame.top, frame.height - panel.offsetHeight))}px`)
+        input.focus()
     }
 
     return decorated

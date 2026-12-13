@@ -30,9 +30,31 @@ function formatSelectDropdown(response) {
         .join("; ")
 }
 
+function formatPointWriteIn(response) {
+    let areas
+
+    try {
+        areas = JSON.parse(response)
+    } catch {
+        return response
+    }
+
+    if (!Array.isArray(areas) || !areas.every(area =>
+        area && typeof area.id === "string" && Array.isArray(area.answers)
+    )) return response
+
+    return areas.map(area => {
+        const answers = area.answers.map(answer =>
+            `${answer?.prompt ?? ""}: ${answer?.text || "(no answer)"}`
+        )
+        return [`Area ${area.id}`, ...answers].join(" — ")
+    }).join("; ")
+}
+
 function formatResponse(type, response) {
     if (typeof response !== "string" || response === "") return response
     if (type === SELECT_DROPDOWN_TYPE) return formatSelectDropdown(response)
+    if (type === "Select Points + Write-In") return formatPointWriteIn(response)
     return response
 }
 

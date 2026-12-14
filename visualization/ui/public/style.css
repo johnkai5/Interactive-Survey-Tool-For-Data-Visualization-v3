@@ -165,10 +165,21 @@ body {
     overflow: visible;
 }
 
+/* Participants see which elements play a sound. Green, so it is not mistaken for the blue of a
+   selected element. :where() keeps this as specific as the rules below, and it comes first, so
+   hover, selection and other marks still show over it. Speakers stay plain (#wrapper .speaker-icon). */
+:where(#wrapper:not(.editor):not([static])) .visual-element[element-sound] {
+    fill-opacity: 40%;
+    stroke-opacity: 40%;
+    filter: saturate(0.3) drop-shadow(0px 0px var(--visual-scale) lime) saturate(15);
+}
+
 .selectElements .visual-element.selectable:hover,
 .selectDropdown .visual-element[dropdown-question]:hover,
 .dropdownEditor .visual-element:not(foreignObject):hover,
 .dropdownEditor .visual-element.dropdown-editing,
+.soundEditor .visual-element:not(foreignObject):hover,
+.soundEditor .visual-element.sound-editing,
 .setSelectable .visual-element:hover,
 .delete .visual-element.custom:hover,
 .highlightTool .visual-element:hover {
@@ -180,6 +191,7 @@ body {
 .selectElements .visual-element.selected,
 .selectDropdown .visual-element[dropdown-question],
 .dropdownEditor .visual-element[dropdown-question],
+.soundEditor .visual-element[element-sound],
 .setSelectable .visual-element.selectable,
 /* Treat lasso mode like create/delete for custom elements */
 :is(.create, .lasso, .delete, .none) .visual-element.custom {
@@ -226,11 +238,32 @@ button, input {
 }
 
 .createdDetail,
-/* Drawn boxes are invisible by default; Element Questions shows the ones still without a question */
-.dropdownEditor .visual-element.custom:not([dropdown-question]) {
+/* Drawn boxes are invisible by default; Element Questions and Add Sound show the ones still without
+   a question or sound */
+.dropdownEditor .visual-element.custom:not([dropdown-question]),
+.soundEditor .visual-element.custom:not([element-sound]) {
     fill-opacity: 40% !important;
     stroke-opacity: 40% !important;
     filter: saturate(0.3) drop-shadow(0px 0px var(--visual-scale) cyan) saturate(-15);
+}
+
+/* Speaker icons (features/elementSounds.js) are drawn elements too, but always show as the plain emoji:
+   never faded like boxes, and never glowing from the hover, marked or highlight rules. The id makes this
+   outrank those rules, which are !important too. */
+#wrapper .speaker-icon {
+    fill-opacity: 100% !important;
+    filter: none !important;
+    animation: none !important;
+    user-select: none;
+}
+
+.soundEditor .visual-element.speaker-icon {
+    cursor: move;
+}
+
+/* Participants can click anything with a sound to hear it; static previews do not play sounds */
+#wrapper:not(.editor):not([static]) .visual-element[element-sound] {
+    cursor: pointer;
 }
 
 /* Temporary box while drawing (also can be reused during drawing if needed) */
@@ -506,8 +539,15 @@ button, input {
     display: none;
 }
 
-/* Per-element dropdown question popup; left and top are set next to the clicked element in JS */
-#dropdown-card {
+/* Participants' volume for element sounds, in the button header next to Options, Undo and Redo */
+#participant-volume-control {
+    width: 12rem;
+    cursor: default;
+}
+
+/* Per-element dropdown question and sound popups; left and top are set next to the clicked element in JS */
+#dropdown-card,
+#sound-card {
     position: absolute;
     z-index: 11;
     width: 22rem;

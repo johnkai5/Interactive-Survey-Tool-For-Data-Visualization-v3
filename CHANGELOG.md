@@ -20,6 +20,21 @@ All notable user-visible changes to this project are documented in this file.
   from its dropdown. Results and exports list each element with its question
   and answer. Changing the question to another type deletes its element
   questions once the new type is saved.
+- Survey makers can attach a sound to any element of a visualization with the
+  new Add Sound tool in the visual editor. In the tool, every element
+  highlights on hover, elements with a sound are outlined in blue, and drawn
+  boxes and lassos are shown. Click an element, pick an MP3, WAV or OGG file
+  of up to 25 MB, preview it with Play, set its volume, and save. To use a
+  sound without an element, click empty space to place a speaker icon (🔊),
+  then drag it to move it or use its Size slider to resize it. Participants
+  see a green glow on elements with a sound and hear it when they click the
+  element or speaker, in every question type, along with whatever else the
+  click does; clicking it again while it plays stops it. Speakers are never
+  answers: they cannot be selected and take no Mark Points point. A volume
+  slider at the top right, beside Options, Undo and Redo, turns every sound
+  up or down and is remembered for the next question. A new sound fades
+  out the one playing instead of cutting it off. Sounds are saved and exported
+  with the visualization. The tool is hidden for TIFF visualizations.
 - Visualizations can now be uploaded as TIFF files, including large GeoTIFF
   data such as 1 GB elevation or fuel rasters. The uploader's browser cuts the
   TIFF into tiles at several zoom levels while it uploads, so the server never

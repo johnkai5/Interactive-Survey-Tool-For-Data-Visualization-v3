@@ -35,6 +35,7 @@ const OPTIONTEXT_CLEAR_HIGHLIGHTS = "Clear All Highlights"
 import { visualizationElement, svgElement, page, wrapper, debug, screenToSVG, autosave, visualContainer, sourceType } from "../visualizer.js"
 import { findVisualElement } from "./elementEvents.js"
 import { actionHistory } from "./actionHistory.js"
+import { TOOLTEXT_SOUND_EDITOR, MODELABEL_SOUND_EDITOR } from "./elementSoundData.js"
 
 // Receiver for selection
 const selectionReceiver = {
@@ -170,6 +171,7 @@ function createToolButtons() {
     page.addTool(TOOLTEXT_SET_SELECTABLE, MODELABEL_SET_SELECTABLE)
     page.addTool(TOOLTEXT_CREATE, MODELABEL_CREATE)
     page.addTool(TOOLTEXT_LASSO, MODELABEL_LASSO)
+    page.addTool(TOOLTEXT_SOUND_EDITOR, MODELABEL_SOUND_EDITOR)
     page.addTool(TOOLTEXT_DELETE, MODELABEL_DELETE)
     page.addTool(TOOLTEXT_DETAIL, MODELABEL_DETAIL_EDITOR)
 }

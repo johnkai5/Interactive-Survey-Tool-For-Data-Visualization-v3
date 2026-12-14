@@ -94,6 +94,28 @@ test('clicks past the maximum add no mark and no history', () => {
     expect(actionHistory.commands).toHaveLength(1)
 })
 
+test('clicking a speaker icon plays its sound but adds no mark', () => {
+    const speaker = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    speaker.classList.add('visual-element', 'custom', 'speaker-icon')
+    visualizer.visualizationElement.svg.appendChild(speaker)
+
+    speaker.dispatchEvent(new MouseEvent('click', { clientX: 10, clientY: 20, bubbles: true }))
+
+    expect(marks()).toEqual([])
+    expect(actionHistory.canUndo).toBe(false)
+})
+
+test('clicking an element with a sound still adds a mark', () => {
+    const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    bar.classList.add('visual-element')
+    bar.setAttribute('element-sound', 'data:audio/mpeg;base64,SUQz')
+    visualizer.visualizationElement.svg.appendChild(bar)
+
+    bar.dispatchEvent(new MouseEvent('click', { clientX: 10, clientY: 20, bubbles: true }))
+
+    expect(marks()).toEqual([['10', '20']])
+})
+
 test('clicks in another mode add no mark', () => {
     visualizer.page.mode = 'selectElements'
 

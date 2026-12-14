@@ -161,6 +161,86 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
   the Survey Details heading. It shows "Changes could not be saved" on
   failure, when Save Settings also appears. The script also updates the
   server-rendered Preview tab as the settings change.
+- **Element sounds** play when a participant clicks an element. The code is in
+  `visualization/ui/public/src/features/elementSounds.js` (page wiring) and
+  `elementSoundData.js` (pure helpers).
+  - **Storage:** the sound is a base64 data URL in the element's
+    `element-sound` attribute, with the file name in `element-sound-name`,
+    saved with the visual like `dropdown-question`. There is no database or
+    API change, and sounds are exported and imported with the SVG.
+  - **Limits:** MP3, WAV, or OGG, at most 25 MB per file. Base64 makes the
+    stored text about a third larger, and every autosave sends the whole SVG
+    (in 1 MB chunks above 1 MB), so a visual with large sounds saves more
+    slowly. Copying a question or survey design sends the SVG in one request,
+    which the visual API caps at 50 MB, and each save is one MySQL row capped
+    by `max_allowed_packet` (64 MB). So Save refuses a sound that would take
+    the serialized SVG past `MAX_VISUAL_CHARS` (45 MB): in practice one 25 MB
+    sound per visual, or several smaller ones.
+  - **Safety:** an imported SVG can carry any attribute value, so a sound
+    plays only if it is base64 audio of an allowed type
+    (`isSafeSoundSource`). Remote URLs are refused, so an imported SVG cannot
+    make participants' browsers fetch anything.
+  - **Editing:** the Add Sound tool (`soundEditor` mode) is added by
+    `selectElements.js` with the other element tools, right below Create
+    Lasso, so it appears in the editor and on the debug page for every visual
+    except TIFFs. Its name and mode are in `elementSoundData.js`. Clicking an
+    element opens a popup to pick, preview, save, or remove its sound. The
+    element being edited gets the `sound-editing` class, which is removed on
+    close and whenever an SVG loads so it is never stored.
+  - **Speaker icons:** clicking empty space, or an uploaded picture's
+    background, places a `<text class="speaker-icon">🔊</text>` drawn element
+    (`custom`) and opens its popup. A speaker is never selectable:
+    `setSelectable` skips it, so Set Selectable and Make All Elements
+    Selectable leave it out, and loading clears `selectable` from speakers
+    stored before this rule. In Mark Points a click on a speaker plays it
+    without placing a point. A speaker without a sound
+    is removed when its popup closes, so Cancel and Remove speaker both delete
+    it. While the popup is open, a click on empty space only closes it. In the
+    tool a speaker can be dragged; its `mousedown` listener on
+    `visualContainer` stops the event so the wrapper does not pan. An SVG with
+    a full-size background shape has no empty space, so speakers can only be
+    placed on visuals with gaps between elements. The popup's Size slider
+    sets the icon's `font-size` as a percentage of the visual's full width
+    (`SPEAKER_SIZE_RANGE`); the icon is centred on its `x` and `y`, so it grows
+    in place, and a speaker that has a sound is saved when the slider is
+    released. While the slider is held the popup stops following the icon,
+    and it catches up on release (`change`, or `pointerup` when the size did
+    not change). Speakers always show as the plain emoji: `style.css` turns off
+    the fading, glow, and highlight animation that other elements get in
+    every mode.
+  - **Reloading:** loading a visual re-marks visual elements by tag, and
+    `<text>` is not one of those tags, so `ExtractVisualElements` in
+    `visualizationElement.js` also re-marks every drawn (`custom`) element.
+    Without that, a reloaded speaker was no longer clickable or heard.
+    Elements with a sound other than speakers keep their normal role: they
+    can still be selected or marked as well as heard.
+  - **Playing:** in the participant role, clicking an element with a sound
+    plays it in every mode, without stopping the click's other effects.
+    Static previews (`?static=true`) and drags do not play. One player is
+    shared, so a new sound or a mode change stops the previous one, and
+    clicking the element whose sound is playing stops it. Sounds go
+    through one Web Audio `GainNode` each and fade in over 10 ms and out over
+    40 ms, because cutting a waveform part-way through a cycle pops. Where
+    the Web Audio API is missing they play and stop without fading.
+  - **Volume:** the popup's Volume slider stores a percentage (5 to 200,
+    `SOUND_VOLUME_RANGE`) in `element-sound-volume`, left off at 100. It is
+    heard at once if the sound is playing and saved on release. Above 100
+    needs the Web Audio gain; without it a sound can only be made quieter.
+    There is no 0, because the participant's volume multiplies it and a
+    silent sound could never be turned up; an imported 0 reads as 5.
+    Participants get a volume control (`#participant-volume-control`, in
+    `#button-header` before Options, Undo and Redo, so it never covers them)
+    whenever the visual has a playable sound. It
+    multiplies every sound's own volume and is kept in `localStorage`
+    (`elementSoundVolume`), so it carries over to the next question. Editors
+    and static previews do not get it.
+  - **Participant marking:** elements with a sound get a green glow for
+    participants, so it is not mistaken for the blue of a selected element.
+    The rule uses `:where()` and comes before the mode rules, so hover,
+    selection, and other marks still show over it. Speakers stay plain
+    because the speaker rule turns off every glow.
+  - **Not tied to question type:** sounds belong to the visual, so changing a
+    question's type keeps them, unlike element dropdown questions.
 - **Editor features** (zoom and pan, select elements, mark points, region
   select, tooltips, export) are modules in
   `visualization/ui/public/src/features/`. Start from

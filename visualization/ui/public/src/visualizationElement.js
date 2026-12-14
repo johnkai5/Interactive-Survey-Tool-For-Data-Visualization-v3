@@ -1,3 +1,5 @@
+import { isSpeakerIcon } from "./features/elementSoundData.js"
+
 /**
  * HTML tags of visual elements that are interactable on the visualization
  * @const
@@ -127,6 +129,8 @@ const VisualizationElement = class {
      * @param {Element} element 
      */
     setSelectable(element) {
+        // A speaker icon only plays a sound, so it is never an answer to pick
+        if (isSpeakerIcon(element)) return
         element.classList.add(SELECTABLE_LABEL)
     }
 
@@ -143,7 +147,11 @@ const VisualizationElement = class {
      * @param {Element} element 
      */
     toggleSelectable(element) {
-        element.classList.toggle(SELECTABLE_LABEL)
+        if (this.isSelectable(element)) {
+            this.setNotSelectable(element)
+        } else {
+            this.setSelectable(element)
+        }
     }
 
     /**
@@ -370,16 +378,28 @@ function ExtractVisualElements(svg) {
 
     // mark all elements with the appropriate tag, 
     for (const tag of VISUAL_ELEMENT_TAGS) {
-        const shapeGroup = svg.getElementsByTagName(tag)
-        for (const shape of shapeGroup) {
-            shape.classList.add(VISUAL_ELEMENT_LABEL)
+        for (const shape of svg.getElementsByTagName(tag)) {
+            markShape(shape)
+        }
+    }
 
-            shape.classList.remove(SELECTION_LABEL)
+    // Drawn elements stay visual elements whatever their tag (speaker icons are <text>). Marking them
+    // here also counts them in nextId, so a new element never reuses their visualId.
+    for (const shape of svg.getElementsByClassName(CUSTOM_ELEMENT_LABEL)) {
+        markShape(shape)
+    }
 
-            if (!shape.hasAttribute("visualId")) {
-                shape.setAttribute("visualId", visualId)
-                visualId += 1
-            }
+    function markShape(shape) {
+        shape.classList.add(VISUAL_ELEMENT_LABEL)
+
+        shape.classList.remove(SELECTION_LABEL)
+
+        // Visuals saved before speakers were kept out of selection can have selectable speakers
+        if (isSpeakerIcon(shape)) shape.classList.remove(SELECTABLE_LABEL)
+
+        if (!shape.hasAttribute("visualId")) {
+            shape.setAttribute("visualId", visualId)
+            visualId += 1
         }
     }
 

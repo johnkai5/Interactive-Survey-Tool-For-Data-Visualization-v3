@@ -17,10 +17,11 @@ import {regionSelect} from "./regionSelect.js"
 import {dropdownQuestions} from "./dropdownQuestions.js"
 import {undoRedo} from "./undoRedo.js"
 import {pixelTooltip} from "./pixelTooltip.js"
+import {elementSounds} from "./elementSounds.js"
 // ^ import your feature here
 
 // pixelTooltip must come after detailTooltip: it takes over the tooltip panel for TIFFs.
-const decorators = [exportButton, zoomPan, regionSelect, selectElements, markPoints, detailTooltip, dropdownQuestions, pixelTooltip, undoRedo]
+const decorators = [exportButton, zoomPan, regionSelect, selectElements, markPoints, detailTooltip, dropdownQuestions, elementSounds, pixelTooltip, undoRedo]
 
 export const visualizerDecorator = (visualizer) => {
     let decoratedVisualizer = visualizer

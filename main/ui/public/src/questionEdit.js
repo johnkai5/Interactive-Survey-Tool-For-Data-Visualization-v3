@@ -162,6 +162,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (leavingDropdown) {
             postToVisual({ hideDropdownEditor: true })
         }
+        if (previousType.editorMode === "pointWriteInEditor" && typeInfo.editorMode !== previousType.editorMode) {
+            postToVisual({ hidePointWriteInEditor: true })
+        }
         sendEditorMode()
         previousType = typeInfo
         if (leavingDropdown && visualFrame) {
@@ -204,8 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
     }
 
-    function updateChoices(){
-        // sneakily edit #choices
+    function updateChoices() {
         const items = [...document.querySelectorAll("#choice-list li")].map(li =>
             li.textContent.trim()
         )
@@ -238,15 +240,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function addChoice(){
+    function addChoice() {
         const input = document.getElementById("choice-input")
-        let value = input.value.trim()
-        // remove the pipe
-        value = value.replace("|", "")
-        if (value == "") return
-        
-        createChoice(value)
+        const value = input.value.trim().replace("|", "")
+        if (value === "") return
 
+        createChoice(value)
         input.value = ""
         input.focus()
         updateChoices()

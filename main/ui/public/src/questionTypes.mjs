@@ -86,6 +86,39 @@ function requestDropdownAnswers(onReply) {
     visualWindow.postMessage("dropdownAnswers", visualURL)
 }
 
+function requestPointWriteInAnswers(onGet, onFailure) {
+    const visual = document.getElementById("displayedImage")
+    const visualWindow = visual?.contentWindow
+    const failureMessage = "The visualization did not respond. Please try again."
+
+    if (!visualWindow) {
+        onFailure(failureMessage)
+        return
+    }
+
+    const origin = new URL(visual.src).origin
+
+    function receive(event) {
+        if (event.origin !== origin || event.source !== visualWindow) return
+        if (event.data?.type !== "pointWriteInAnswers") return
+        if (!Array.isArray(event.data.points)) return
+
+        clearTimeout(timeout)
+        window.removeEventListener("message", receive)
+        onGet(event.data.points)
+    }
+
+    const timeout = setTimeout(() => {
+        window.removeEventListener("message", receive)
+        onFailure(failureMessage)
+    }, 5000)
+
+    window.addEventListener("message", receive)
+    visualWindow.postMessage("pointWriteInAnswers", origin)
+}
+
+export const SELECT_POINTS_WRITE_IN_TYPE = "Select Points + Write-In"
+
 export const SELECT_DROPDOWN_TYPE = "Select Elements + Dropdown"
 
 const questionTypes = [
@@ -468,6 +501,64 @@ const questionTypes = [
             const visualURL = document.getElementById("visualURL").getAttribute("url")
             const visualWindow = document.getElementById("displayedImage").contentWindow
             visualWindow.postMessage({ loadDropdownAnswers: answers }, visualURL)
+        },
+    },
+    /****************************************************************************
+     * Select Elements + Write-In
+    *****************************************************************************/
+    {
+        name: SELECT_POINTS_WRITE_IN_TYPE,
+        label: "Select Elements + Write-In",
+        description: "Participants select highlighted areas and can answer follow-up questions for each area.",
+        hasRequired: true,
+        hasMinMax: true,
+        hasChoices: false,
+        minText: "Minimum required selections",
+        maxText: "Maximum allowed selections",
+        requiresVisual: true,
+        visualModeLabel: "selectPointsWriteIn",
+        editorMode: "pointWriteInEditor",
+        getPromptString: function(min, max) {
+            return Number(max) === 1
+                ? "Select one highlighted area"
+                : "Select highlighted areas"
+        },
+        checkRequirement: function(min, max, required, onFailure, onSuccess) {
+            requestPointWriteInAnswers(points => {
+                const minimum = Math.max(Number(min), required ? 1 : 0)
+
+                if (points.length < minimum) {
+                    onFailure(`Select at least ${minimum} area(s)`)
+                } else if (Number(max) > 0 && points.length > Number(max)) {
+                    onFailure(`Select no more than ${max} area(s)`)
+                } else {
+                    onSuccess()
+                }
+            }, onFailure)
+        },
+        getResponse: function(onGet, onFailure) {
+            requestPointWriteInAnswers(points => {
+                onGet(points.length ? JSON.stringify(points) : "")
+            }, onFailure)
+        },
+        onVisualLoaded: function() {
+            const visual = document.getElementById("displayedImage")
+            const saved = document.getElementById("savedResponse").getAttribute("response")
+            let points = []
+
+            try {
+                const parsed = JSON.parse(saved)
+                if (Array.isArray(parsed)) points = parsed
+            } catch {
+                // An empty draft has no points to restore.
+            }
+
+            const max = document.getElementById("requirements").getAttribute("max")
+
+            visual.contentWindow.postMessage({
+                loadPointWriteInAnswers: { points, max }
+            }, new URL(visual.src).origin)
+
         },
     },
     /**************************************************************************** 

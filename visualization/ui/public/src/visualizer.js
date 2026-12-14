@@ -6,6 +6,7 @@ import {createSaveProgressGate, formatSavedStatus, setProgressVisible, setSaving
 import {expectOk, uploadTiff} from "./raster/rasterUpload.js"
 import {progressLabel, startUploadStatus} from "./raster/uploadStatus.js"
 import {serializeSvg} from "./svgSerialize.js"
+import { POINT_WRITE_IN_MODE, POINT_WRITE_IN_EDITOR } from "./features/pointWriteIn.js"
 
 export let debug = false
 let visualizer
@@ -966,7 +967,7 @@ export const screenToSVG = function(screenX, screenY, svg = visualizationElement
 
 // Editor tools the question editor page may switch to (see editorMode in questionTypes.mjs). Kept to a
 // short list even though the message is origin-checked, so a parent can never open an unexpected tool.
-const EDITOR_MODES_FROM_PARENT = ["dropdownEditor"]
+const EDITOR_MODES_FROM_PARENT = ["dropdownEditor", POINT_WRITE_IN_EDITOR]
 
 // Main app origin rendered by visualization/ui/server.js from MAIN_UI_URL. Messages that change the editor
 // are ignored unless they come from that origin and from the window embedding this frame.
@@ -992,9 +993,23 @@ function processMessage(event) {
     } else if (event.data?.hideDropdownEditor) {
         // Sent by the question editor when a question stops being Select Elements + Dropdown
         if (fromTrustedEditorParent(event)) hideDropdownEditor()
+    } else if (event.data?.hidePointWriteInEditor) {
+        if (fromTrustedEditorParent(event)) visualizer.hidePointWriteInEditor()
     } else if (event.data?.setEditorMode) {
         if (fromTrustedEditorParent(event) && EDITOR_MODES_FROM_PARENT.includes(event.data.setEditorMode)) {
             page.mode = event.data.setEditorMode
+        }
+    } else if (event.data === "pointWriteInAnswers" || event.data?.loadPointWriteInAnswers) {
+        if (page.mode !== POINT_WRITE_IN_MODE || event.source !== window.parent) return
+        if (TRUSTED_PARENT_ORIGIN && event.origin !== TRUSTED_PARENT_ORIGIN) return
+
+        if (event.data === "pointWriteInAnswers") {
+            event.source.postMessage({
+                type: "pointWriteInAnswers",
+                points: visualizer.getPointWriteInAnswers()
+            }, event.origin)
+        } else {
+            visualizer.loadPointWriteInAnswers(event.data.loadPointWriteInAnswers)
         }
     } else if (event.data == "coordinates") {
         let coordinates = []

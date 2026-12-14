@@ -1,7 +1,7 @@
 import questionTypes from "./questionTypes.mjs"
 
 // save answer as a cookie
-export default function saveAnswer(onDoneSaving) {
+export default function saveAnswer(onDoneSaving, onFailure = showSaveError) {
     const requirements = document.getElementById("requirements")
     const questionType = requirements.getAttribute("questionType")
     const number = requirements.getAttribute("number")
@@ -31,5 +31,9 @@ export default function saveAnswer(onDoneSaving) {
 
     // get response, format of response depends on response type
     const typeInfo = questionTypes.filter(type => type.name == questionType)[0]
-    typeInfo.getResponse(sendToCookie)
+    typeInfo.getResponse(sendToCookie, onFailure)
+}
+
+function showSaveError(message) {
+    document.getElementById("error-text").textContent = message
 }

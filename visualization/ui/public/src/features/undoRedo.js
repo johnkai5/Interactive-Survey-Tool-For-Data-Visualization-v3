@@ -3,6 +3,7 @@
 
 import { actionHistory } from "./actionHistory.js"
 import { wrapper, staticvis } from "../visualizer.js"
+import { POINT_WRITE_IN_MODE } from "./pointWriteIn.js"
 
 export const undoRedo = (visualizer) => {
     const decorated = Object.create(visualizer)
@@ -21,6 +22,7 @@ export const undoRedo = (visualizer) => {
         const modes = [
             "selectElements",
             "markPoints",
+            POINT_WRITE_IN_MODE,
             "regionBox",
             "regionLasso",
         ]

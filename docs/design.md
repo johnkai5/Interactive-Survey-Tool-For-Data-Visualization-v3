@@ -167,7 +167,11 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
     close and whenever an SVG loads so it is never stored.
   - **Speaker icons:** clicking empty space, or an uploaded picture's
     background, places a `<text class="speaker-icon">🔊</text>` drawn element
-    (`custom`, not selectable) and opens its popup. A speaker without a sound
+    (`custom`) and opens its popup. A speaker is never selectable:
+    `setSelectable` skips it, so Set Selectable and Make All Elements
+    Selectable leave it out, and loading clears `selectable` from speakers
+    stored before this rule. In Mark Points a click on a speaker plays it
+    without placing a point. A speaker without a sound
     is removed when its popup closes, so Cancel and Remove speaker both delete
     it. While the popup is open, a click on empty space only closes it. In the
     tool a speaker can be dragged; its `mousedown` listener on
@@ -186,6 +190,8 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
     `<text>` is not one of those tags, so `ExtractVisualElements` in
     `visualizationElement.js` also re-marks every drawn (`custom`) element.
     Without that, a reloaded speaker was no longer clickable or heard.
+    Elements with a sound other than speakers keep their normal role: they
+    can still be selected or marked as well as heard.
   - **Playing:** in the participant role, clicking an element with a sound
     plays it in every mode, without stopping the click's other effects.
     Static previews (`?static=true`) and drags do not play. One player is
@@ -194,12 +200,15 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
     through one Web Audio `GainNode` each and fade in over 10 ms and out over
     40 ms, because cutting a waveform part-way through a cycle pops. Where
     the Web Audio API is missing they play and stop without fading.
-  - **Volume:** the popup's Volume slider stores a percentage (0 to 200,
+  - **Volume:** the popup's Volume slider stores a percentage (5 to 200,
     `SOUND_VOLUME_RANGE`) in `element-sound-volume`, left off at 100. It is
     heard at once if the sound is playing and saved on release. Above 100
     needs the Web Audio gain; without it a sound can only be made quieter.
-    Participants get a volume control (`#participant-volume-control`, top
-    right of the visual) whenever the visual has a playable sound. It
+    There is no 0, because the participant's volume multiplies it and a
+    silent sound could never be turned up; an imported 0 reads as 5.
+    Participants get a volume control (`#participant-volume-control`, in
+    `#button-header` before Options, Undo and Redo, so it never covers them)
+    whenever the visual has a playable sound. It
     multiplies every sound's own volume and is kept in `localStorage`
     (`elementSoundVolume`), so it carries over to the next question. Editors
     and static previews do not get it.

@@ -60,3 +60,56 @@ describe('loading a saved visual', () => {
         expect(document.getElementById("speaker").getAttribute("visualId")).toBe("2")
     })
 })
+
+describe('speaker icons are never answers', () => {
+    test('a speaker saved as selectable is cleared when loaded', () => {
+        load(STORED.replace("speaker-icon visual-element custom", "speaker-icon visual-element custom selectable selected"))
+        const speaker = document.getElementById("speaker")
+
+        expect(speaker.classList.contains("selectable")).toBe(false)
+        expect(speaker.classList.contains("selected")).toBe(false)
+    })
+
+    test('Make All Elements Selectable leaves speakers out', () => {
+        const { visual } = load()
+
+        visual.setAllSelectable()
+
+        expect(document.getElementById("box").classList.contains("selectable")).toBe(true)
+        expect(visual.isSelectable(document.getElementById("speaker"))).toBe(false)
+    })
+
+    test('the Set Selectable tool cannot make a speaker selectable', () => {
+        const { visual } = load()
+        const speaker = document.getElementById("speaker")
+
+        visual.toggleSelectable(speaker)
+
+        expect(visual.isSelectable(speaker)).toBe(false)
+    })
+
+    test('the Set Selectable tool still toggles other elements both ways', () => {
+        const { visual } = load()
+        const box = document.getElementById("box")
+
+        visual.toggleSelectable(box)
+        expect(visual.isSelectable(box)).toBe(false)
+        visual.toggleSelectable(box)
+        expect(visual.isSelectable(box)).toBe(true)
+    })
+
+    test('a placed speaker is not selectable, and so cannot be selected', () => {
+        const { visual } = load()
+        document.body.prepend(Object.assign(document.createElement("input"), { id: "question-max", value: "0" }))
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "text")
+        icon.classList.add("speaker-icon")
+        visual.svg.appendChild(icon)
+
+        visual.addVisualElement(icon)
+        visual.toggleSelection(icon)
+        visual.selectAll()
+
+        expect(visual.isSelectable(icon)).toBe(false)
+        expect(icon.classList.contains("selected")).toBe(false)
+    })
+})

@@ -12,7 +12,7 @@ const MP3 = "data:audio/mpeg;base64,SUQzAwAAAAAA"
 // The sound card is copied from the real template so the test fails if its ids change
 const template = fs.readFileSync(path.join(__dirname, '../../../visualization/ui/views/visualizer.handlebars'), 'utf8')
 const cardMarkup = template.match(/<div id="sound-card"[\s\S]*?\r?\n {4}<\/div>\r?\n/)[0]
-const volumeMarkup = template.match(/<div id="participant-volume-control"[\s\S]*?\r?\n {4}<\/div>\r?\n/)[0]
+const volumeMarkup = template.match(/<div id="participant-volume-control"[\s\S]*?\r?\n {6}<\/div>\r?\n/)[0]
 
 function buildPage() {
     document.body.innerHTML = `
@@ -42,8 +42,11 @@ function load({ editor = false, staticvis = false } = {}) {
             svg,
             viewW: 400,
             defaultWidth: 1000,
-            addVisualElement: jest.fn(el => el.classList.add("visual-element", "custom", "selectable")),
-            setNotSelectable: jest.fn(el => el.classList.remove("selectable")),
+            // Like the real one: drawn elements are selectable, except speaker icons
+            addVisualElement: jest.fn(el => {
+                el.classList.add("visual-element", "custom")
+                if (!el.classList.contains("speaker-icon")) el.classList.add("selectable")
+            }),
             removeVisualElement: jest.fn(el => el.remove())
         },
         page: { mode: "" },

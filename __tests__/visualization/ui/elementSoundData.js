@@ -181,7 +181,8 @@ describe('element volume', () => {
 
     test.each([
         ["above the range", "900", 200],
-        ["below the range", "-5", 0],
+        ["below the range", "-5", 5],
+        ["of 0, which a participant could never turn up", "0", 5],
         ["off the steps", "52", 50],
         ["not a number", "loud", 100]
     ])('keeps an imported value %s inside the range', (_, stored, expected) => {

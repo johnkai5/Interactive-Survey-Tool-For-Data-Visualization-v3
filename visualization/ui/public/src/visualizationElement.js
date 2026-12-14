@@ -1,3 +1,5 @@
+import { isSpeakerIcon } from "./features/elementSoundData.js"
+
 /**
  * HTML tags of visual elements that are interactable on the visualization
  * @const
@@ -127,6 +129,8 @@ const VisualizationElement = class {
      * @param {Element} element 
      */
     setSelectable(element) {
+        // A speaker icon only plays a sound, so it is never an answer to pick
+        if (isSpeakerIcon(element)) return
         element.classList.add(SELECTABLE_LABEL)
     }
 
@@ -143,7 +147,11 @@ const VisualizationElement = class {
      * @param {Element} element 
      */
     toggleSelectable(element) {
-        element.classList.toggle(SELECTABLE_LABEL)
+        if (this.isSelectable(element)) {
+            this.setNotSelectable(element)
+        } else {
+            this.setSelectable(element)
+        }
     }
 
     /**
@@ -385,6 +393,9 @@ function ExtractVisualElements(svg) {
         shape.classList.add(VISUAL_ELEMENT_LABEL)
 
         shape.classList.remove(SELECTION_LABEL)
+
+        // Visuals saved before speakers were kept out of selection can have selectable speakers
+        if (isSpeakerIcon(shape)) shape.classList.remove(SELECTABLE_LABEL)
 
         if (!shape.hasAttribute("visualId")) {
             shape.setAttribute("visualId", visualId)

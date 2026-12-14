@@ -6,6 +6,8 @@ const OPTIONTEXT_CLEAR_MARKS = "Clear all marks"
 
 import { visualizationElement, svgElement, wrapper, debug, screenToSVG, page, visualContainer } from "../visualizer.js"
 import { actionHistory } from "./actionHistory.js"
+import { findVisualElement } from "./elementEvents.js"
+import { isSpeakerIcon } from "./elementSoundData.js"
 
 // Create points with a unified structure
 function createPoint(x, y) {
@@ -97,6 +99,8 @@ function enableMarkPoints() {
         if (mouseDrag || page.mode !== MODELABEL_MARK_POINTS) return
 
         const svg = visualizationElement.svg
+        // A speaker icon only plays its sound (features/elementSounds.js); it is not a place to mark
+        if (isSpeakerIcon(findVisualElement(evt.target, svg))) return
         let container = svg.querySelector(".mark-container")
 
         const max = Number(

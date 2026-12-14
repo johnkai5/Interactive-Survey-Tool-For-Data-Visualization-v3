@@ -539,10 +539,9 @@ button, input {
     display: none;
 }
 
-/* Participants' volume for element sounds; placed at the top right with Bootstrap classes */
+/* Participants' volume for element sounds, in the button header next to Options, Undo and Redo */
 #participant-volume-control {
-    z-index: 11;
-    width: 16rem;
+    width: 12rem;
     cursor: default;
 }
 

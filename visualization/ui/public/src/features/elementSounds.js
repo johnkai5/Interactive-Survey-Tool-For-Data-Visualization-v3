@@ -343,8 +343,6 @@ function placeSpeaker(evt) {
     const icon = createSpeakerIcon(document, screenToSVG(evt.clientX, evt.clientY), visualizationElement.viewW)
     svg.appendChild(icon)
     visualizationElement.addVisualElement(icon)
-    // Drawn elements are selectable by default, but a speaker is a control, not an answer to pick
-    visualizationElement.setNotSelectable(icon)
     openEditor(icon)
 }
 

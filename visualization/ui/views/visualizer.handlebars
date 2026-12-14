@@ -82,6 +82,15 @@
     <div id="button-header" hidden>
       <small id="save-status" role="status" aria-live="polite"><span id="save-indicator" aria-hidden="true" hidden>⏳ </span><span id="save-status-text"></span></small>
 
+      <!-- Volume for element sounds while taking a survey (features/elementSounds.js). In the header row,
+           so it sits beside Options, Undo and Redo instead of over them. -->
+      <div id="participant-volume-control" class="card shadow-sm align-self-start me-2" hidden>
+        <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
+          <label for="participant-volume" class="form-label mb-0 text-nowrap">Volume:</label>
+          <input id="participant-volume" class="form-range" type="range" min="0" max="100" step="5" value="100">
+        </div>
+      </div>
+
       <div id="upload-progress-container" hidden>
         <div id="upload-progress-bar">
           <div id="upload-progress-fill"></div>
@@ -197,14 +206,6 @@
           <button id="sound-remove" class="btn btn-outline-danger" type="button">Remove sound</button>
           <button id="sound-cancel" class="btn btn-outline-secondary" type="button">Cancel</button>
         </div>
-      </div>
-    </div>
-
-    <!-- Volume for element sounds while taking a survey (features/elementSounds.js) -->
-    <div id="participant-volume-control" class="card shadow-sm position-absolute top-0 end-0 mt-2 me-2" hidden>
-      <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
-        <label for="participant-volume" class="form-label mb-0 text-nowrap">Volume:</label>
-        <input id="participant-volume" class="form-range" type="range" min="0" max="100" step="5" value="100">
       </div>
     </div>
   </div>

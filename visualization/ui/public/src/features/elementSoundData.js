@@ -12,8 +12,9 @@ export const SOUND_ATTRIBUTE = "element-sound"
 export const SOUND_NAME_ATTRIBUTE = "element-sound-name"
 // Percentage of the file's own loudness; left off at 100
 export const SOUND_VOLUME_ATTRIBUTE = "element-sound-volume"
-// Above 100 makes a quiet file louder, which the Web Audio gain in elementSounds.js allows
-export const SOUND_VOLUME_RANGE = { min: 0, max: 200, step: 5 }
+// Above 100 makes a quiet file louder, which the Web Audio gain in elementSounds.js allows. There is
+// no 0: participants' volume multiplies this, so a silent sound could never be turned up.
+export const SOUND_VOLUME_RANGE = { min: 5, max: 200, step: 5 }
 const DEFAULT_VOLUME = 100
 
 // Per file. Base64 makes a 25 MB file about 33 MB of text, and the whole SVG is re-sent on every autosave.

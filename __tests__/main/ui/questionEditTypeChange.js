@@ -2,7 +2,8 @@
  * @jest-environment jsdom
  */
 // Covers what the question editor page tells the visual editor when the question type changes.
-// Leaving Select Elements + Dropdown must not delete the element questions before the user saves.
+// Leaving Select Elements + Dropdown only hides the tool; the API deletes the element questions when
+// the new type is saved (see questionEditAutosave.js for the confirmation and save).
 const { SELECT_DROPDOWN_TYPE } = require('../../../main/ui/public/src/questionTypes.mjs')
 
 const VISUAL_ORIGIN = "http://localhost:8000"
@@ -13,6 +14,7 @@ let postMessage
 // Mirrors the parts of editquestion.handlebars that questionEdit.js reads
 function renderPage(initialType) {
     document.body.innerHTML = `
+        <small id="save-status" hidden></small>
         <form id="question-form">
             <textarea id="text"></textarea>
             <select id="type">
@@ -37,6 +39,9 @@ function renderPage(initialType) {
         <iframe id="displayedImage" src="${VISUAL_ORIGIN}/1?editor=true"></iframe>
     `
     document.getElementById("type").value = initialType
+    // The user confirms leaving Select Elements + Dropdown, which then autosaves
+    window.confirm = jest.fn(() => true)
+    global.fetch = jest.fn().mockResolvedValue({ type: "opaqueredirect", status: 0 })
     postMessage = jest.spyOn(document.getElementById("displayedImage").contentWindow, "postMessage").mockImplementation(() => {})
 
     jest.isolateModules(() => require('../../../main/ui/public/src/questionEdit.js'))

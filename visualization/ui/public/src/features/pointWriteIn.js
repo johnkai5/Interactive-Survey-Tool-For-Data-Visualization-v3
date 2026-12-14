@@ -34,6 +34,16 @@ export const pointWriteIn = (visualizer) => {
             visualizationElement.isSelectable(element) ? element : null
     }
 
+    function positionPanel(element) {
+        const target = element.getBoundingClientRect()
+        const frame = wrapper.getBoundingClientRect()
+        const left = target.right - frame.left + 8
+        const top = target.top - frame.top
+
+        panel.style.left = `${Math.max(0, Math.min(left, frame.width - panel.offsetWidth))}px`
+        panel.style.top = `${Math.max(0, Math.min(top, frame.height - panel.offsetHeight))}px`
+    }
+
     function render() {
         const ids = new Set(selected.map(answer => answer.id))
         for (const element of visualizationElement.visualElements) {
@@ -41,23 +51,28 @@ export const pointWriteIn = (visualizer) => {
         }
 
         const current = selected.find(answer => answer.id === activeId)
-        panel.replaceChildren()
+        const content = panel.querySelector(".card-body")
+
+        content.replaceChildren()
         panel.hidden = !current?.answers.length
         if (panel.hidden) return
 
         for (const answer of current.answers) {
             const label = document.createElement("label")
-            const input = document.createElement("textarea")
+            label.className = "d-block mb-3"
             label.textContent = answer.prompt
-            input.className = "form-control"
+
+            const input = document.createElement("textarea")
+            input.className = "form-control mt-2"
             input.value = answer.text
             input.addEventListener("change", () => {
                 actionHistory.capture(receiver, () => {
                     answer.text = input.value
                 })
             })
+
             label.appendChild(input)
-            panel.appendChild(label)
+            content.appendChild(label)
         }
 
         const deselect = document.createElement("button")
@@ -65,7 +80,10 @@ export const pointWriteIn = (visualizer) => {
         deselect.className = "btn btn-outline-secondary"
         deselect.textContent = "Deselect area"
         deselect.addEventListener("click", () => deselectArea(current.id))
-        panel.appendChild(deselect)
+        content.appendChild(deselect)
+
+        const element = selectableElement(current.id)
+        if (element) positionPanel(element)
     }
 
     const receiver = {
@@ -184,9 +202,10 @@ export const pointWriteIn = (visualizer) => {
 
     function editPrompts(element) {
         const label = document.createElement("label")
+        label.className = "d-block"
         label.textContent = "Questions for this area (one per line)"
         const input = document.createElement("textarea")
-        input.className = "form-control"
+        input.className = "form-control mt-2"
         input.value = elementPrompts(element).join("\n")
         label.appendChild(input)
 
@@ -208,13 +227,14 @@ export const pointWriteIn = (visualizer) => {
         cancel.textContent = "Cancel"
         cancel.addEventListener("click", () => { panel.hidden = true })
 
-        panel.replaceChildren(label, save, cancel)
+        const buttons = document.createElement("div")
+        buttons.className = "d-flex flex-wrap gap-2 mt-3"
+        buttons.append(save, cancel)
+
+        const content = panel.querySelector(".card-body")
+        content.replaceChildren(label, buttons)
         panel.hidden = false
-        const target = element.getBoundingClientRect()
-        const frame = wrapper.getBoundingClientRect()
-        panel.classList.remove("bottom-0", "end-0")
-        panel.style.setProperty("left", `${Math.max(0, Math.min(target.right - frame.left, frame.width - panel.offsetWidth))}px`)
-        panel.style.setProperty("top", `${Math.max(0, Math.min(target.top - frame.top, frame.height - panel.offsetHeight))}px`)
+        positionPanel(element)
         input.focus()
     }
 

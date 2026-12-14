@@ -205,18 +205,14 @@ document.addEventListener('DOMContentLoaded', () => {
         })
     }
 
-    function addChoice(){
-        const input = document.getElementById("choice-input")
-        let value = input.value.trim()
-        // remove the pipe
-        value = value.replace("|", "")
-        if (value == "") return
-
-        createChoice(value)
-
-        input.value = ""
-        input.focus()
-        updateChoices()
+    function updateChoices() {
+        const items = [...document.querySelectorAll("#choice-list li")].map(li =>
+            li.textContent.trim()
+        )
+        const choices = items.join("|")
+        document.getElementById("choices").value = choices
+        newStatus["choices"] = choices
+        updateUnsavedWarning()
     }
 
     function createChoice(value){
@@ -245,24 +241,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function addChoice() {
         const input = document.getElementById("choice-input")
-        let value = input.value.trim()
-
-        value = typeInfo.hasFollowUpQuestions
-            ? value.replaceAll("|", "").trim()
-            : value.replace("|", "")
-
+        const value = input.value.trim().replace("|", "")
         if (value === "") return
-
-        if (typeInfo.hasFollowUpQuestions) {
-            const existing = document.getElementById("choices").value
-            const updated = existing ? `${existing}|${value}` : value
-
-            if ([...updated].length > 255) {
-                input.setCustomValidity("Follow-up questions must fit within 255 characters total.")
-                input.reportValidity()
-                return
-            }
-        }
 
         createChoice(value)
         input.value = ""

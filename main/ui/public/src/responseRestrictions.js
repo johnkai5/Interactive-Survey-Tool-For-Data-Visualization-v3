@@ -38,7 +38,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function goToPrevPage() {
-        saveAnswer(() => {window.location.href = prevButton.getAttribute("href")})
+        const previousUrl = prevButton.getAttribute("href")
+
+        saveAnswer(() => {
+            window.location.href = previousUrl
+        }, message => {
+            document.getElementById("error-text").textContent = message
+
+            if (window.confirm(`${message}\n\nGo back without saving changes to this question?`)) {
+                window.location.href = previousUrl
+            }
+        })
     }
 
     prevButton.addEventListener('click', goToPrevPage)

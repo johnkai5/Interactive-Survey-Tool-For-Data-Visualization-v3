@@ -24,6 +24,7 @@ beforeAll(() => {
     wrapper.appendChild(visualContainer)
     panel = document.createElement("div")
     panel.id = "point-write-in-answers"
+    panel.innerHTML = '<div class="card-body"></div>'
     wrapper.appendChild(panel)
     decorated.onFirstLoadSvg()
 })

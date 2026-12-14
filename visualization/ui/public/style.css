@@ -166,8 +166,8 @@ body {
 }
 
 .selectElements .visual-element.selectable:hover,
-.selectPointsWriteIn .visual-element.selectable:not(.selected, foreignObject),
-.pointWriteInEditor .visual-element.selectable:not(foreignObject),
+.selectPointsWriteIn .visual-element.selectable:not(.selected, foreignObject):hover,
+.pointWriteInEditor .visual-element.selectable:not(foreignObject):hover,
 .selectDropdown .visual-element[dropdown-question]:hover,
 .dropdownEditor .visual-element:not(foreignObject):hover,
 .dropdownEditor .visual-element.dropdown-editing,
@@ -510,10 +510,17 @@ button, input {
 }
 
 /* Per-element dropdown question popup; left and top are set next to the clicked element in JS */
-#dropdown-card {
+#dropdown-card,
+#point-write-in-answers {
     position: absolute;
     z-index: 11;
     width: 22rem;
+}
+
+#point-write-in-answers {
+    max-width: 100%;
+    max-height: 50%;
+    overflow: auto;
 }
 
 .region-select-shape{

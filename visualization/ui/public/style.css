@@ -660,3 +660,29 @@ button, input {
     background-color: #dadada;
     transform: scale(0.95);
 }
+
+/* Highlight button when active */
+#spotlight-toggle[aria-pressed="true"] {
+    background: var(--primary);
+    color: white;
+}
+
+/* Hide other elements while highlighting */
+#visual-container.spotlight-focused
+:is(.visual-element, foreignObject, image, text):not(.spotlight-focus, .speaker-icon, defs *) {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Brighten the focused element */
+#visual-container .visual-element.spotlight-focus {
+    opacity: 1 !important;
+    filter: brightness(1.15);
+    outline: 2px solid var(--primary);
+}
+
+/* Show custom boxes and lasso regions */
+#visual-container .custom.spotlight-focus {
+    fill: var(--primary);
+    fill-opacity: 0.5 !important;
+}

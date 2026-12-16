@@ -667,22 +667,21 @@ button, input {
     color: white;
 }
 
-/* Hide other elements while highlighting */
+/* Dim other elements but keep them clickable */
 #visual-container.spotlight-focused
 :is(.visual-element, foreignObject, image, text):not(.spotlight-focus, .speaker-icon, defs *) {
-    opacity: 0 !important;
-    pointer-events: none !important;
+    opacity: 0.15 !important;
 }
 
 /* Brighten the focused element */
-#visual-container .visual-element.spotlight-focus {
+#visual-container.spotlight-focused .visual-element.spotlight-focus {
     opacity: 1 !important;
     filter: brightness(1.15);
     outline: 2px solid var(--primary);
 }
 
 /* Show custom boxes and lasso regions */
-#visual-container .custom.spotlight-focus {
+#visual-container.spotlight-focused .custom.spotlight-focus {
     fill: var(--primary);
     fill-opacity: 0.5 !important;
 }

@@ -677,11 +677,20 @@ button, input {
 #visual-container.spotlight-focused .visual-element.spotlight-focus {
     opacity: 1 !important;
     filter: brightness(1.15);
-    outline: 2px solid var(--primary);
 }
-
 /* Show custom boxes and lasso regions */
 #visual-container.spotlight-focused .custom.spotlight-focus {
     fill: var(--primary);
     fill-opacity: 0.5 !important;
+}
+
+/* Keep image regions transparent while using the spotlight mask */
+#visual-container.spotlight-masked .visual-element.spotlight-focus {
+    fill: transparent !important;
+    fill-opacity: 0 !important;
+    stroke: none !important;
+    outline: none !important;
+    filter: none !important;
+    animation: none !important;
+    pointer-events: all;
 }

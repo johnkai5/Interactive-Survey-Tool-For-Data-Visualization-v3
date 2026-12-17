@@ -82,7 +82,7 @@ What each step does:
 ## Running the App Locally
 
 - Main app: `http://localhost:5000/`
-- Visualization test endpoint: `http://localhost:8000/{VisualizationID}`. This endpoint does not write to databases, so use it for testing visualizations.
+- Visualization test endpoint: `http://localhost:8000/{VisualizationID}`. Opened directly it has no edit token, so it can show a visualization but cannot save it. Use it for viewing visualizations; to test saving, open the editor from the main app.
 
 ## Commands
 

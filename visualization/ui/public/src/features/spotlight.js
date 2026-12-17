@@ -1,7 +1,12 @@
-import { wrapper, visualContainer, svgElement, staticvis, sourceType } from "../visualizer.js"
+import { wrapper, visualContainer, svgElement, visualizationElement, staticvis, sourceType, page } from "../visualizer.js"
 import { findVisualElement } from "./elementEvents.js"
 import { toggleElementSound } from "./elementSounds.js"
+import { MODELABEL_SOUND_EDITOR } from "./elementSoundData.js"
 import { isDrag } from "./dropdownQuestionData.js"
+
+// crypto.randomUUID exists only in secure contexts, so a page served over plain HTTP from a LAN
+// address would throw. Ids only need to be unique within this page.
+let nextMaskId = 0
 
 export function spotlight(visualizer) {
     const decorated = Object.create(visualizer)
@@ -12,19 +17,42 @@ export function spotlight(visualizer) {
     let button = null
     let overlay = null
 
-    // Keep the original image visible inside the focused shape
+    // The viewBox follows panning and zooming, so it is the visible area, not the drawing.
+    // VisualizationElement resets the view to 0 0 defaultWidth defaultHeight, which makes that the
+    // drawing's extent.
+    function contentBox() {
+        const width = visualizationElement?.defaultWidth
+        const height = visualizationElement?.defaultHeight
+        if (width && height) return { x: 0, y: 0, width, height }
+
+        const viewBox = svgElement.viewBox?.baseVal
+        if (viewBox?.width && viewBox.height) return viewBox
+        return null
+    }
+
+    // Maps an element's own coordinates into the root SVG's, so shapes inside transformed groups
+    // line up. Null where layout is unavailable (jsdom, or an element that is not rendered).
+    function toRootMatrix(element) {
+        const rootMatrix = svgElement.getScreenCTM?.()
+        const shapeMatrix = element.getScreenCTM?.()
+        if (!rootMatrix || !shapeMatrix) return null
+        return rootMatrix.inverse().multiply(shapeMatrix)
+    }
+
+    // A transparent region over a picture has nothing of its own to brighten, so instead everything
+    // else is shaded and the picture shows through a hole cut in the region's shape.
     function createSpotlightMask(element) {
         const ns = "http://www.w3.org/2000/svg"
-        const box = svgElement.viewBox.baseVal
+        const box = contentBox()
 
-        if (!box.width || !box.height) return false
+        if (!box) return false
 
         overlay = document.createElementNS(ns, "g")
         overlay.setAttribute("data-transient", "true")
         overlay.setAttribute("pointer-events", "none")
 
         const mask = document.createElementNS(ns, "mask")
-        const maskId = "spotlight-mask-" + crypto.randomUUID()
+        const maskId = "spotlight-mask-" + nextMaskId++
 
         mask.setAttribute("id", maskId)
         mask.setAttribute("maskUnits", "userSpaceOnUse")
@@ -38,7 +66,7 @@ export function spotlight(visualizer) {
 
         background.setAttribute("fill", "white")
 
-        // Copy the selected shape to create a hole in the mask
+        // The copy keeps only the geometry: its own styling would change what the mask lets through
         const cutout = element.cloneNode(false)
 
         cutout.removeAttribute("id")
@@ -51,13 +79,10 @@ export function spotlight(visualizer) {
         cutout.setAttribute("stroke", "none")
         cutout.setAttribute("pointer-events", "none")
 
-        // Preserve the position of shapes inside transformed groups
-        const rootMatrix = svgElement.getScreenCTM()
-        const shapeMatrix = element.getScreenCTM()
+        // The overlay sits at the root, outside the element's groups and their transforms
+        const matrix = toRootMatrix(element)
 
-        if (rootMatrix && shapeMatrix) {
-            const matrix = rootMatrix.inverse().multiply(shapeMatrix)
-
+        if (matrix) {
             cutout.setAttribute(
                 "transform",
                 `matrix(${matrix.a} ${matrix.b} ${matrix.c} ${matrix.d} ${matrix.e} ${matrix.f})`
@@ -78,9 +103,7 @@ export function spotlight(visualizer) {
         return true
     }
 
-    // Update the highlighted element
     function setFocus(element) {
-        // Remove the previous highlight
         overlay?.remove()
         overlay = null
 
@@ -96,7 +119,6 @@ export function spotlight(visualizer) {
 
         focus.classList.add("spotlight-focus")
 
-        // Use a mask for interactive regions over an image
         const hasImage = svgElement.querySelector(
             "image, foreignObject"
         )
@@ -111,7 +133,7 @@ export function spotlight(visualizer) {
             return
         }
 
-        // Regular SVG elements
+        // Without a picture behind it, dimming the other elements is enough to stand the focus out
         visualContainer.classList.add("spotlight-focused")
     }
 
@@ -122,7 +144,8 @@ export function spotlight(visualizer) {
         setFocus(null)
     }
 
-    // Ignore background images and full-size background rectangles
+    // Highlighting a picture or a chart's full-size background rect would dim everything else,
+    // which is never what a click on empty-looking space means.
     function isBackground(element) {
         if (!element) return true
 
@@ -130,16 +153,28 @@ export function spotlight(visualizer) {
 
         if (!element.matches("rect:not(.custom)")) return false
 
-        const box = svgElement.viewBox?.baseVal
+        const box = contentBox()
 
-        if (!box?.width || !box.height) return false
+        if (!box || typeof element.getBBox !== "function") return false
 
         const rect = element.getBBox()
+        const matrix = toRootMatrix(element)
+        const corners = [
+            [rect.x, rect.y],
+            [rect.x + rect.width, rect.y],
+            [rect.x, rect.y + rect.height],
+            [rect.x + rect.width, rect.y + rect.height],
+        ].map(([x, y]) => matrix
+            ? [matrix.a * x + matrix.c * y + matrix.e, matrix.b * x + matrix.d * y + matrix.f]
+            : [x, y])
 
-        return rect.x <= box.x &&
-            rect.y <= box.y &&
-            rect.x + rect.width >= box.x + box.width &&
-            rect.y + rect.height >= box.y + box.height
+        const xs = corners.map(([x]) => x)
+        const ys = corners.map(([, y]) => y)
+
+        return Math.min(...xs) <= box.x &&
+            Math.min(...ys) <= box.y &&
+            Math.max(...xs) >= box.x + box.width &&
+            Math.max(...ys) >= box.y + box.height
     }
 
     decorated.onPageLoadAsParticipant = function() {
@@ -147,7 +182,6 @@ export function spotlight(visualizer) {
 
         if (staticvis) return
 
-        // Create the Highlight button
         button = document.createElement("button")
         button.type = "button"
         button.id = "spotlight-toggle"
@@ -157,16 +191,20 @@ export function spotlight(visualizer) {
         const header = document.getElementById("button-header")
         header.append(button)
 
+        // The button is outside visualContainer, so this click also reaches the document listeners
+        // that close an open question or sound popup; none can open again while Highlight is on.
         button.onclick = () => setActive(!active)
 
-        // Prevent region drawing while keeping mouse panning
+        // regionSelect starts drawing from wrapper.onpointerdown
         wrapper.addEventListener("pointerdown", event => {
             if (!active || !svgElement?.contains(event.target)) return
 
             event.stopImmediatePropagation()
         }, true)
 
-        // Track the starting position without blocking panning
+        // Box and lasso drawing, speaker dragging and mark placement all start from mousedown, and
+        // any of them would change the answer. Only the mode's default action, which zoomPan keeps
+        // in wrapper.onmousedown (panning, or nothing in box and lasso modes), is allowed to run.
         wrapper.addEventListener("mousedown", event => {
             if (!active || !svgElement?.contains(event.target)) return
 
@@ -174,9 +212,12 @@ export function spotlight(visualizer) {
                 x: event.clientX,
                 y: event.clientY
             }
+
+            event.stopImmediatePropagation()
+            wrapper.onmousedown?.call(wrapper, event)
         }, true)
 
-        // Handle highlighting without changing survey answers
+        // Captured on the wrapper so no answer handler on visualContainer sees the click
         wrapper.addEventListener("click", event => {
             if (!active || !svgElement?.contains(event.target)) return
 
@@ -201,17 +242,17 @@ export function spotlight(visualizer) {
                 return
             }
 
-            // Play associated sounds
-            toggleElementSound(element)
+            // In the sound editor a click means edit this sound, not play it
+            if (page.mode !== MODELABEL_SOUND_EDITOR) toggleElementSound(element)
 
-            // Speaker icons only play sounds
+            // Speakers are not answers, so there is nothing about them to look at more closely
             if (element.matches(".speaker-icon")) return
 
             setFocus(element === focus ? null : element)
         }, true)
     }
 
-    // Reset temporary highlights when loading a visualization
+    // An autosave made while an element was highlighted could have stored the class
     decorated.onLoadSvg = function() {
         visualizer.onLoadSvg()
 

@@ -6,6 +6,7 @@ const compression = require('compression')
 const app = express()
 const path = require('path')
 const fs = require('fs')
+const { relativizePhotoLinks, readPhotoDataUri } = require('./lib/photoLinks')
 
 function getResvg() {
   // Lazy load so normal visualization pages never break
@@ -416,7 +417,7 @@ app.get('/:id/photo', async function(req,res,next) {
 app.get('/:id/svg-data', async function(req,res,next) {
     try {
         const response = await api.get(`/${req.params.id}`)
-        res.status(200).json({ svg: response.data.svg, detailsOnHover: response.data.detailsOnHover})
+        res.status(200).json({ svg: relativizePhotoLinks(response.data.svg), detailsOnHover: response.data.detailsOnHover})
     } catch (e) {
         console.error(`[UI Server] GET svg-data error:`, e.message)
         next(e)
@@ -449,11 +450,8 @@ app.get('/:id/marked.png', async function(req, res, next) {
     svgForRender = cropSvgToForeignObjectBox(svgForRender);
 
     if (photoUrl) {
-      const photoResp = await axios.get(photoUrl, { responseType: "arraybuffer" });
-      const contentType = photoResp.headers["content-type"] || "image/png";
-      const b64 = Buffer.from(photoResp.data).toString("base64");
-      const dataUri = `data:${contentType};base64,${b64}`;
-
+      const dataUri = readPhotoDataUri(uploadsDir, photoUrl);
+      if (!dataUri) return res.status(404).send("The picture for this visualization was not found.");
       svgForRender = replaceForeignObjectWithImage(svgForRender, dataUri);
     }
 
@@ -496,11 +494,8 @@ app.get('/:id/marked-region.png', async function(req, res, next) {
     svgForRender = cropSvgToForeignObjectBox(svgForRender);
 
     if (photoUrl) {
-      const photoResp = await axios.get(photoUrl, { responseType: "arraybuffer" });
-      const contentType = photoResp.headers["content-type"] || "image/png";
-      const b64 = Buffer.from(photoResp.data).toString("base64");
-      const dataUri = `data:${contentType};base64,${b64}`;
-
+      const dataUri = readPhotoDataUri(uploadsDir, photoUrl);
+      if (!dataUri) return res.status(404).send("The picture for this visualization was not found.");
       svgForRender = replaceForeignObjectWithImage(svgForRender, dataUri);
     }
 
@@ -567,4 +562,4 @@ if (require.main === module) {
     })
 }
 
-module.exports = app
+module.exports = app

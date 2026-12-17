@@ -815,7 +815,10 @@ function showRasterProgress(fraction) {
 
 async function loadRaster(file) {
     const pageUrl = window.location.href.split('?')[0]
-    const fileUrl = pageUrl + "/photo"
+    // The links below are saved in the SVG, so they leave out the host: a full address
+    // stops working once the app is reached at another one (see lib/photoLinks.js).
+    const pagePath = window.location.pathname.replace(/\/$/, '')
+    const fileUrl = pagePath + "/photo"
     const isTiff = /\.tiff?$/i.test(file.name)
     let rasterInfo = null
 
@@ -889,7 +892,7 @@ async function loadRaster(file) {
     newSvg.setAttribute("preserveAspectRatio", "xMidYMid meet");
     if (newType) newSvg.setAttribute("data-source-type", newType);
     // Copied questions and survey designs keep this, so they read the original upload's tiles.
-    if (rasterInfo) newSvg.setAttribute("data-raster", `${pageUrl}/raster?v=${rasterInfo.version}`);
+    if (rasterInfo) newSvg.setAttribute("data-raster", `${pagePath}/raster?v=${rasterInfo.version}`);
 
     const foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
     foreignObject.setAttributeNS(null, 'x', '0');
@@ -1057,4 +1060,4 @@ window.addEventListener('message', (event) => {
         return
     }
     processMessage(event)
-})
+})

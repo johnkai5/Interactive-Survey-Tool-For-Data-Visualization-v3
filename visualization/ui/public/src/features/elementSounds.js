@@ -183,14 +183,7 @@ function enableListeners() {
         // Editors click elements to edit them in the other tools, not to hear them
         if (isEditor) return
 
-        const sound = readElementSound(element)
-        if (!sound) return
-        // Clicking the element whose sound is playing stops it; once it has finished, a click plays it again
-        if (player?.element === element && !player.audio.paused) {
-            stopSound()
-        } else {
-            playSound(sound.src, sound.volume, element)
-        }
+        toggleElementSound(element)
     })
 
     // The wrapper pans on mousedown and cancels the default action, which would stop the popup's
@@ -513,4 +506,18 @@ function rampTo(gain, value, seconds) {
     // Starts from wherever it is now, which may be part-way through the fade in
     gain.gain.setValueAtTime(gain.gain.value, now)
     gain.gain.linearRampToValueAtTime(value, now + seconds)
+}
+
+// Allow other tools to use the existing sound playback
+export function toggleElementSound(element) {
+    if (!element) return
+
+    const sound = readElementSound(element)
+    if (!sound) return
+
+    if (player?.element === element && !player.audio.paused) {
+        stopSound()
+    } else {
+        playSound(sound.src, sound.volume, element)
+    }
 }

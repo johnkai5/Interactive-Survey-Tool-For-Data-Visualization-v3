@@ -6,6 +6,15 @@ All notable user-visible changes to this project are documented in this file.
 
 ### Added
 
+- Participants can turn on a new Highlight button at the top right to look
+  closely at one element. Clicking an element dims everything else; clicking
+  it again, or clicking empty space, clears it, and clicking another element
+  moves the highlight. A drawn box or lasso over a picture shades the rest of
+  the picture instead. While Highlight is on, clicks never change an answer:
+  nothing is selected, drawn or marked, and no question popup opens, but the
+  visual still pans and elements with a sound still play it. The highlight is
+  never saved or exported. The button is hidden for TIFF visualizations and
+  visuals with no elements.
 - The question editor and the Survey Settings tab now save your changes
   automatically, shortly after you stop typing and again when you leave the
   page. Next to the page heading, a status shows "Saving…" and then "Changes

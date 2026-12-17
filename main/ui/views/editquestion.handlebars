@@ -100,7 +100,7 @@
         <br>
         <div style="height: calc(100vh - 180px);">
             {{#unless DEBUG}}
-                <iframe id="displayedImage" src="{{visualURL}}/{{visualizationContentId}}?editor=true" height="100%" width="100%"></iframe>
+                <iframe id="displayedImage" src="{{visualURL}}/{{visualizationContentId}}?editor=true&editToken={{editToken}}" height="100%" width="100%"></iframe>
             {{/unless}}
             {{#if DEBUG}}
                 <iframe id="displayedImage" src="{{visualURL}}" height="100%" width="100%"></iframe>

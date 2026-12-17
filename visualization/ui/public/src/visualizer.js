@@ -6,6 +6,7 @@ import {createSaveProgressGate, formatSavedStatus, setProgressVisible, setSaving
 import {expectOk, uploadTiff} from "./raster/rasterUpload.js"
 import {progressLabel, startUploadStatus} from "./raster/uploadStatus.js"
 import {serializeSvg} from "./svgSerialize.js"
+import {authFetch} from "./editAuth.js"
 
 export let debug = false
 let visualizer
@@ -318,7 +319,7 @@ export const autosave = {
 
                 const requestBody = { svg: svgData, detailsOnHover: hoverDetails["enabled"] }
 
-                const response = await fetch(baseUrl, {
+                const response = await authFetch(baseUrl, {
                     method: "PUT",
                     body: JSON.stringify(requestBody),
                     headers: { "Content-type": "application/json" }
@@ -340,7 +341,7 @@ export const autosave = {
             // Initialize chunked upload session
             setProgress(10, savingText)
 
-            const initResponse = await fetch(`${baseUrl}/upload/init`, {
+            const initResponse = await authFetch(`${baseUrl}/upload/init`, {
                 method: "POST",
                 body: JSON.stringify({ totalChunks, fileSize: svgSizeBytes }),
                 headers: { "Content-type": "application/json" }
@@ -355,7 +356,7 @@ export const autosave = {
                 const end = Math.min(start + CHUNK_SIZE, svgSizeBytes)
                 const chunk = svgData.substring(start, end)
 
-                const chunkResponse = await fetch(`${baseUrl}/upload/chunk`, {
+                const chunkResponse = await authFetch(`${baseUrl}/upload/chunk`, {
                     method: "POST",
                     body: JSON.stringify({
                         uploadId,
@@ -377,7 +378,7 @@ export const autosave = {
             // Finalize upload and save to database
             setProgress(95, savingText)
 
-            const finalizeResponse = await fetch(`${baseUrl}/upload/finalize`, {
+            const finalizeResponse = await authFetch(`${baseUrl}/upload/finalize`, {
                 method: "POST",
                 body: JSON.stringify({ uploadId }),
                 headers: { "Content-type": "application/json" }
@@ -826,6 +827,7 @@ async function loadRaster(file) {
         try {
             showRasterProgress(0)
             rasterInfo = await uploadTiff(file, pageUrl, {
+                fetchImpl: authFetch,
                 onProgress: fraction => {
                     showRasterProgress(fraction)
                     status.update(fraction)
@@ -840,12 +842,12 @@ async function loadRaster(file) {
             return
         }
     } else {
+        // The server names the stored file after this visualization and the
+        // file's type, so the name sent here does not matter.
         const formData = new FormData()
-        const urlParts = window.location.href.split('/')
-        const fileParts = file.name.split('.')
-        formData.append('file', file, urlParts[urlParts.length-1].split('?')[0] + '.' + fileParts[fileParts.length-1]);
+        formData.append('file', file)
 
-        const uploadResponse = await fetch(fileUrl, {
+        const uploadResponse = await authFetch(fileUrl, {
             method: "POST",
             body: formData
         })

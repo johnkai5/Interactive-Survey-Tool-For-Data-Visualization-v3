@@ -9,6 +9,7 @@ const app = express();
 const { buildSurveyZipBundle, streamSurveyZip } = require("./public/src/export/surveyZipExport");
 const { formatResponse } = require("./responseFormat");
 const { applyDefaultName } = require("./defaultName");
+const { editTokenFor } = require("./editToken");
 
 
 // Enable gzip compression for all responses
@@ -477,6 +478,8 @@ app.get('/visualizations/:id', async (req, res, next) => {
             id: response.data.contentId,
             visualizationId: response.data.id,   // real ID from MYSQL, used to delete visualization
             visualURL: process.env.VISUAL_UI_URL,
+            // main-api only returned this visualization because it is the user's
+            editToken: editTokenFor(response.data.contentId),
             activePage: 'visualizations',
             breadcrumbs: [
                 { label: 'Home', url: '/' },
@@ -617,6 +620,8 @@ app.get('/questions/:id', async (req, res, next) => {
             max: response.data.max,
             visualizations: visualResponse.data.visualizations,
             visualizationContentId: response.data.visualizationContentId,
+            // main-api only returned this question because its survey design is the user's
+            editToken: editTokenFor(response.data.visualizationContentId),
             required: response.data.required,
             allowComment: response.data.allowComment,
             commentText: response.data.commentText,

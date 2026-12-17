@@ -9,6 +9,17 @@ exports.generateAuthToken = function (userId) {
   return jwt.sign(payload, secretKey, { expiresIn: "24h" })
 }
 
+// visual-ui's edit tokens are signed with the same secret, so a valid signature alone
+// does not make a login. A login has a user in `sub` and no audience; an edit token has
+// an audience and no user. Throws like jwt.verify when the token is not a login.
+function verifyLoginToken(token) {
+  const payload = jwt.verify(token, secretKey)
+  if (payload.aud !== undefined || payload.sub === undefined || payload.sub === null) {
+    throw new Error("Not a login token")
+  }
+  return payload
+}
+
 exports.requireAuthentication = function (req, res, next) {
   //let token = req.cookies.access_token
 
@@ -17,7 +28,7 @@ exports.requireAuthentication = function (req, res, next) {
   const token = authHeaderParts[0] === "Bearer" ? authHeaderParts[1] : null
   
   try {
-    const payload = jwt.verify(token, secretKey)
+    const payload = verifyLoginToken(token)
     req.userid = payload.sub
     next()
   } catch (e) {
@@ -31,7 +42,7 @@ exports.checkAuthentication = function (req, res, next) {
   let token = req.cookies.access_token
 
   try {
-    const payload = jwt.verify(token, secretKey)
+    const payload = verifyLoginToken(token)
     req.userid = payload.sub
     next()
   } catch (e) {

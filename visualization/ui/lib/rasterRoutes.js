@@ -8,6 +8,8 @@ const crypto = require('node:crypto')
 
 const RASTER_DIR_SUFFIX = '.raster'
 const TMP_PREFIX = '.tmp-raster-'
+// Picture uploads (POST /:id/photo in server.js) are written here until complete.
+const PHOTO_TMP_PREFIX = '.tmp-photo-'
 const FILE_PATTERN = /^(level-\d{1,2}\.bin|index\.json|preview\.png)$/
 const ID_PATTERN = /^[A-Za-z0-9_-]+$/
 // Image types a visualization can be stored as; a TIFF's preview is a PNG.
@@ -24,9 +26,11 @@ function tmpUploadDir(uploadsDir, id, uploadId) {
     return path.join(uploadsDir, `${TMP_PREFIX}${id}-${uploadId}`)
 }
 
-/** Deletes everything stored for a visualization: its photo and any TIFF tiles. */
-function removeUploads(uploadsDir, id) {
-    for (const ext of PHOTO_EXTENSIONS) fs.rmSync(path.join(uploadsDir, id + ext), { force: true })
+/** Deletes everything stored for a visualization, its photo and any TIFF tiles, except the file named `keep`. */
+function removeUploads(uploadsDir, id, keep) {
+    for (const ext of PHOTO_EXTENSIONS) {
+        if (id + ext !== keep) fs.rmSync(path.join(uploadsDir, id + ext), { force: true })
+    }
     fs.rmSync(rasterDir(uploadsDir, id), { recursive: true, force: true })
 }
 
@@ -37,11 +41,12 @@ function requireSafeId(req, res, next) {
     next()
 }
 
-// Abandoned uploads (closed tab, network loss) would otherwise fill the disk.
+// Abandoned uploads (closed tab, network loss, a server stopped mid-upload)
+// would otherwise fill the disk.
 function removeStaleUploads(uploadsDir, now = Date.now()) {
     if (!fs.existsSync(uploadsDir)) return
     for (const name of fs.readdirSync(uploadsDir)) {
-        if (!name.startsWith(TMP_PREFIX)) continue
+        if (!name.startsWith(TMP_PREFIX) && !name.startsWith(PHOTO_TMP_PREFIX)) continue
         const dir = path.join(uploadsDir, name)
         if (now - fs.statSync(dir).mtimeMs > STALE_UPLOAD_MS) fs.rmSync(dir, { recursive: true, force: true })
     }
@@ -164,4 +169,4 @@ function rasterRoutes({ uploadsDir, maxBytes }) {
     return router
 }
 
-module.exports = { rasterRoutes, removeUploads, removeStaleUploads, requireSafeId, PHOTO_EXTENSIONS, TMP_PREFIX }
+module.exports = { rasterRoutes, removeUploads, removeStaleUploads, requireSafeId, PHOTO_EXTENSIONS, TMP_PREFIX, PHOTO_TMP_PREFIX }

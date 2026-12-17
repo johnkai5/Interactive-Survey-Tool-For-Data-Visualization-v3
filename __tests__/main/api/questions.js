@@ -216,6 +216,72 @@ describe("PATCH /questions/{id} - update question", () => {
     })
 })
 
+describe("PATCH /questions/{id} - visualizationContentId is not client-writable", () => {
+    const { visualApi } = require('axios')
+    beforeEach(() => jest.clearAllMocks())
+
+    test("ignores visualizationContentId on a question with no visual", async () => {
+        const { token } = await registerAndLogin(TEST_USER)
+        const questionId = await createQuestion(await createSurveyDesign(token), token)
+
+        const res = await request(api).patch(`/questions/${questionId}`).set("Authorization", `Bearer ${token}`)
+            .send({ text: "Still saved", visualizationContentId: 42 })
+
+        expect(res.statusCode).toBe(200)
+        const question = await Question.findOne({ where: { id: questionId } })
+        expect(question.text).toBe("Still saved")
+        expect(question.visualizationContentId).toBeNull()
+    })
+
+    test("keeps the question's own visual, so later deletes and type changes cannot reach another one", async () => {
+        const { token } = await registerAndLogin(TEST_USER)
+        const questionId = await createQuestion(await createSurveyDesign(token), token)
+        await Question.update({ type: "Select Elements + Dropdown", visualizationContentId: 7 }, { where: { id: questionId } })
+
+        await request(api).patch(`/questions/${questionId}`).set("Authorization", `Bearer ${token}`)
+            .send({ type: "Radio Choice", visualizationContentId: 42 })
+
+        const question = await Question.findOne({ where: { id: questionId } })
+        expect(question.visualizationContentId).toBe(7)
+        // The type change strips element questions from the question's own visual only.
+        expect(visualApi.get).toHaveBeenCalledWith('/7')
+        expect(visualApi.get).not.toHaveBeenCalledWith('/42')
+
+        await request(api).delete(`/questions/${questionId}`).set("Authorization", `Bearer ${token}`)
+        expect(visualApi.delete).toHaveBeenCalledWith('/7')
+        expect(visualApi.delete).not.toHaveBeenCalledWith('/42')
+    })
+
+    test("importing a visualization still sets it, whatever the body says", async () => {
+        const { token } = await registerAndLogin(TEST_USER)
+        const questionId = await createQuestion(await createSurveyDesign(token), token)
+        const visualization = await request(api).post('/visualizations').set("Authorization", `Bearer ${token}`).send({ name: "v" })
+
+        await request(api).patch(`/questions/${questionId}`).set("Authorization", `Bearer ${token}`)
+            .send({ visualizationId: visualization.body.id, visualizationContentId: 42 })
+
+        const question = await Question.findOne({ where: { id: questionId } })
+        // 999 is the id the mocked visual API gives the imported copy.
+        expect(question.visualizationContentId).toBe(999)
+    })
+
+    test("refuses to import another researcher's visualization", async () => {
+        const owner = await registerAndLogin(TEST_USER)
+        const visualization = await request(api).post('/visualizations').set("Authorization", `Bearer ${owner.token}`).send({ name: "v" })
+        const other = await registerAndLogin({ name: "otherUser", password: "otherPassword", confirm_password: "otherPassword" })
+        const questionId = await createQuestion(await createSurveyDesign(other.token), other.token)
+        jest.clearAllMocks()
+
+        const res = await request(api).patch(`/questions/${questionId}`).set("Authorization", `Bearer ${other.token}`)
+            .send({ visualizationId: visualization.body.id })
+
+        expect(res.statusCode).toBe(401)
+        expect(visualApi.get).not.toHaveBeenCalled()
+        const question = await Question.findOne({ where: { id: questionId } })
+        expect(question.visualizationContentId).toBeNull()
+    })
+})
+
 describe("POST /questions/{id}/moveUp - move question up", () => {
     test("swaps question with previous question, sends 200 status code", async () => {
         const loginDetails = await registerAndLogin(TEST_USER)

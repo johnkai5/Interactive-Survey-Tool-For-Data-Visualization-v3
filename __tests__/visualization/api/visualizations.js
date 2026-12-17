@@ -203,6 +203,39 @@ describe("Chunked upload flow", () => {
         expect(res.body).toHaveProperty('error')
     })
 
+    test("a session cannot be written or finalized through another visualization's id", async () => {
+        const target = await request(api).post('/').send({ svg: TEST_SVG })
+        const other = await request(api).post('/').send({})
+        const initRes = await request(api).post(`/${target.body.id}/upload/init`).send({
+            totalChunks: 1,
+            fileSize: 10
+        })
+        const uploadId = initRes.body.uploadId
+
+        const chunkRes = await request(api).post(`/${other.body.id}/upload/chunk`).send({
+            uploadId,
+            chunkIndex: 0,
+            data: '<svg/>'
+        })
+        expect(chunkRes.statusCode).toBe(404)
+
+        await request(api).post(`/${target.body.id}/upload/chunk`).send({ uploadId, chunkIndex: 0, data: '<svg/>' })
+        const finalizeRes = await request(api).post(`/${other.body.id}/upload/finalize`).send({ uploadId })
+        expect(finalizeRes.statusCode).toBe(404)
+
+        const visualization = await Visualization.findOne({ where: { id: target.body.id } })
+        expect(visualization.svg).toBe(TEST_SVG)
+    })
+
+    test("upload ids are random rather than built from the visualization id and time", async () => {
+        const createRes = await request(api).post('/').send({})
+        const init = () => request(api).post(`/${createRes.body.id}/upload/init`).send({ totalChunks: 1, fileSize: 10 })
+        const [first, second] = await Promise.all([init(), init()])
+
+        expect(first.body.uploadId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+        expect(first.body.uploadId).not.toBe(second.body.uploadId)
+    })
+
     test("returns 404 when upload session not found for finalize", async () => {
         const createRes = await request(api).post('/').send({})
 

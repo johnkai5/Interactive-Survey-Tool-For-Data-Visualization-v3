@@ -16,6 +16,7 @@ const request = require('supertest')
 const api = require('../../../main/api/server')
 const sequelize = require('../../../main/api/lib/sequelize')
 const { User } = require('../../../main/api/model/User')
+const { signEditToken } = require('../../../visualization/ui/lib/editToken')
 
 // testing constants
 const TEST_USER = { name:"testUser", password:"testPassword", confirm_password:"testPassword" }
@@ -90,6 +91,16 @@ describe("GET /users - get user info", () => {
 
         expect(res.statusCode).toBe(401)
         expect(res.body).toHaveProperty('error')
+    })
+
+    // Edit tokens are signed with the same SECRET_KEY and appear in editor URLs.
+    test("sends 401 for a visualization edit token", async () => {
+        await registerAndLogin(TEST_USER)
+        const editToken = signEditToken(1)
+
+        const res = await request(api).get('/users').set("Authorization", `Bearer ${editToken}`)
+
+        expect(res.statusCode).toBe(401)
     })
 })
 

@@ -19,7 +19,9 @@ All notable user-visible changes to this project are documented in this file.
   element. Participants click each highlighted element and pick an answer
   from its dropdown. Results and exports list each element with its question
   and answer. Changing the question to another type deletes its element
-  questions once the new type is saved.
+  questions once the new type is saved. Like other question types, it has a
+  Required question checkbox. A required question must have every highlighted
+  element answered; an optional one can be skipped or partly answered.
 - Survey makers can attach a sound to any element of a visualization with the
   new Add Sound tool in the visual editor. In the tool, every element
   highlights on hover, elements with a sound are outlined in blue, and drawn

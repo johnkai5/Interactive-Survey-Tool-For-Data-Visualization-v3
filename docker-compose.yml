@@ -59,8 +59,10 @@ services:
     build: .
     container_name: visual-api
     command: ["./wait-for.sh", "mysql-visual:3306", "node", "visualization/api/server.js"]
+    # visual-api has no authentication; visual-ui checks edit tokens in front of it.
+    # Bound to this machine only, so it cannot be reached from the network.
     ports:
-      - "${VISUAL_API_PORT}:8080"
+      - "127.0.0.1:${VISUAL_API_PORT}:8080"
     volumes:
       - .:/app
     environment:

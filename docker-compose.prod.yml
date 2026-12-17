@@ -40,6 +40,7 @@ services:
       - MYSQL_DATABASE=${MYSQL_DATABASE}
       - MYSQL_USER=${MYSQL_USER}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set}
     depends_on:
       - mysql-main
 
@@ -52,6 +53,8 @@ services:
       - "5000:5000"
     environment:
       - MAIN_API_URL=http://main-api:5050
+      # Signs logins (main-api) and visualization edit tokens (main-ui, checked by visual-ui).
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set}
     depends_on:
       - main-api
 
@@ -60,8 +63,8 @@ services:
       context: .
     container_name: visual-api
     command: ["./wait-for.sh", "mysql-main:3306", "node", "visualization/api/server.js"]
-    ports:
-      - "8080:8080"
+    # No published port: visual-api has no authentication, so only main-api and
+    # visual-ui reach it, and visual-ui checks edit tokens in front of it.
     environment:
       - MYSQL_HOST=mysql-visual
       - MYSQL_PORT=3306
@@ -83,6 +86,7 @@ services:
       # The browser-facing main app URL, not the internal service name: the visual editor compares it
       # with the origin of messages from the question editor page that embeds it.
       - MAIN_UI_URL=${MAIN_UI_URL}
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set}
     depends_on:
       - visual-api
 

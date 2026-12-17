@@ -27,20 +27,21 @@ function reply(data, origin = VISUAL_URL) {
     window.dispatchEvent(new MessageEvent("message", { origin, data }))
 }
 
-function check() {
+// The take-survey page passes the requirements meta's attribute: "true" when required, null when not
+function check(required = "true") {
     const onFailure = jest.fn()
     const onSuccess = jest.fn()
-    typeInfo.checkRequirement(0, 0, null, onFailure, onSuccess)
+    typeInfo.checkRequirement(0, 0, required, onFailure, onSuccess)
     return { onFailure, onSuccess }
 }
 
 beforeEach(() => renderPage())
 
-test('is a visual question with no shared choices or limits', () => {
+test('is a visual question that can be required but has no shared choices or limits', () => {
     expect(typeInfo).toMatchObject({
         hasChoices: false,
         hasMinMax: false,
-        hasRequired: false,
+        hasRequired: true,
         requiresVisual: true,
         visualModeLabel: "selectDropdown"
     })
@@ -82,6 +83,14 @@ describe('checkRequirement', () => {
 
         reply({ type: "dropdownAnswers", answers: [], unanswered: 0 })
         expect(onSuccess).toHaveBeenCalledTimes(1)
+    })
+
+    test('passes without asking the visual when the question is not required', () => {
+        const { onFailure, onSuccess } = check(null)
+
+        expect(onSuccess).toHaveBeenCalledTimes(1)
+        expect(onFailure).not.toHaveBeenCalled()
+        expect(postMessage).not.toHaveBeenCalled()
     })
 
     test('stops listening after the reply', () => {

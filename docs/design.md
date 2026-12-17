@@ -125,7 +125,9 @@ browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
   - **Answering:** participants run in the `selectDropdown` mode, where
     clicking a marked element opens a popup with its question and a dropdown
     of answers. The survey page reads the answers with the `dropdownAnswers`
-    message and restores a draft with `{loadDropdownAnswers}`.
+    message and restores a draft with `{loadDropdownAnswers}`. The question's
+    Required checkbox decides whether every marked element must be answered
+    before moving on; an optional question accepts any number of answers.
   - **Responses:** saved as JSON,
     `[{"id": "<visualId>", "question": "<text>", "choice": "<text>"}]`.
     `main/ui/responseFormat.js` turns them into readable text for the results

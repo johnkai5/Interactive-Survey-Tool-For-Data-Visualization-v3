@@ -351,3 +351,31 @@ describe('leaving Select Elements + Dropdown', () => {
         expect(window.confirm).not.toHaveBeenCalled()
     })
 })
+
+describe('Required question checkbox for Select Elements + Dropdown', () => {
+    test('is shown and keeps its value when the page loads', () => {
+        renderPage({ type: SELECT_DROPDOWN_TYPE })
+
+        expect(document.getElementById("required-line").hidden).toBe(false)
+        expect(document.getElementById("required").checked).toBe(true)
+    })
+
+    test('stays shown and checked when switching to the type', () => {
+        renderPage()
+
+        changeType(SELECT_DROPDOWN_TYPE)
+
+        expect(document.getElementById("required-line").hidden).toBe(false)
+        expect(document.getElementById("required").checked).toBe(true)
+    })
+
+    test('is saved with the question', async () => {
+        renderPage({ type: SELECT_DROPDOWN_TYPE })
+
+        typeText("New text")
+        jest.runAllTimers()
+        await settle()
+
+        expect(sentBodies()[0].get("required")).toBe("on")
+    })
+})

@@ -29,7 +29,7 @@ Definition of Done (DoD):
 
 ### How to Run App Locally
 In your web browser, visit `http://localhost:5000/` to run the application.
-`http://localhost:8000/{VisualizationID}` is an endpoint to test visualizations, and does not write to databases.
+`http://localhost:8000/{VisualizationID}` is an endpoint to view visualizations. Opened directly it cannot save, because saving needs the edit token that the main app's editor pages pass to it.
 
 ### Environment Variables
 - Store secrets only in .env (gitignore will ignore this file so it will never be committed).

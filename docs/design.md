@@ -78,12 +78,58 @@ with the routes above, the routes are right.
 | `PUT /:id` | Replace SVG content or settings |
 | `DELETE /:id` | Delete |
 
+`visual-api` has no authentication, so it must not be reachable from outside
+the Compose network: `docker-compose.prod.yml` publishes no port for it, and
+`docker-compose.yml` binds it to `127.0.0.1` only. `visual-ui` checks edit
+tokens in front of it (see visual-ui below). A chunked upload's `uploadId` is
+random and belongs to the visualization it was started for, so `chunk` and
+`finalize` answer 404 for it under any other id.
+
 ### visual-ui
 
 `visual-ui` serves the editor at `GET /:id` and proxies uploads to `visual-api`.
 It also serves `/:id/photo` (uploaded raster images), `/:id/svg-data`, and
 `/:id/marked.png` and `/:id/marked-region.png` (a participant's marks drawn
 onto the visual, used by the ZIP export).
+
+**Who may write.** Reads (GET, HEAD, OPTIONS) need no authentication, because
+participants have no account and load visuals through them. Every other
+request needs an edit token for the visualization named by the path's first
+segment, checked by one middleware before any route
+(`visualization/ui/lib/editToken.js`):
+
+- **Token:** a JWT signed with `SECRET_KEY`, with audience `visual-edit`, the
+  content id in `cid`, and a 12-hour lifetime. The audience keeps a login JWT
+  from being accepted as an edit token. The other way round, `main-api`
+  accepts only tokens with a `sub` and no audience as logins
+  (`main/api/lib/auth.js`), so an edit token is not a login.
+- **Issuing:** `main-ui` signs one (`main/ui/editToken.js`) when it renders
+  `GET /visualizations/:id` or `GET /questions/:id`, only after `main-api` has
+  returned that visualization or question for the logged-in user. That is the
+  ownership check. It holds because clients cannot set a visualization's
+  `contentId` or a question's `visualizationContentId`: `PATCH` drops both
+  from the body, and a question's visual is set only by importing or removing
+  one. Importing answers 401 for a visualization the user does not own. It is
+  passed as `editToken` in the editor iframe's URL. The
+  login cookie is not used, because the browser does not send `main-ui`'s
+  cookie to `visual-ui` when the two are on different hosts.
+- **Using:** `GET /:id` renders the token into `#edit-token` only if it is
+  valid for that id, and answers with `Referrer-Policy: no-referrer`. The
+  editor sends it as `Authorization: Bearer` on every save and upload
+  (`public/src/editAuth.js`). The token stays in the URL because the editor
+  reloads itself when switching between TIFF and other images.
+- **Refusals:** no token, or one that is forged, expired or not an edit token,
+  gets 401. A token for another visualization gets 403. `POST /` names no
+  visualization, so it always gets 403; `main-api` creates visualizations
+  through `visual-api` directly.
+- **Expiry:** an editor left open past 12 hours shows "Error while saving!"
+  until the page is reloaded, which issues a new token.
+
+`POST /:id/photo` accepts one PNG or JPEG of at most `PHOTO_MAX_BYTES` (50 MB
+by default). Anything else gets 415, a larger file 413. The file is written
+under a temporary name and stored as `{id}.png` or `{id}.jpg`, never under the
+client's file name. The previous picture and any TIFF tiles are removed only
+once the new file is complete.
 
 TIFFs never reach the server as TIFFs. The editor's browser tiles them in a
 worker (`public/src/raster/tiffWorker.js`) and uploads the result:
@@ -334,8 +380,9 @@ the production target.
 
 - **Where changes are exercised first:** every pull request builds and starts
   the full Compose stack in CI and runs `npm test` against it. Locally,
-  visualizations can be tried on the visual-ui test endpoint
-  (`http://localhost:8000/{VisualizationID}`), which writes to no database.
+  visualizations can be viewed on the visual-ui test endpoint
+  (`http://localhost:8000/{VisualizationID}`). It cannot save without an edit
+  token, so editing is tried through the main app's editor pages.
   Developers run the stack on their own machines with their own databases, so
   a change is exercised there before anyone hosting real surveys updates.
 - **Gate before the hosted copy changes:** the `main` ruleset requires a pull
@@ -363,7 +410,5 @@ the production target.
 - Should uploaded images move from the `visual-ui` container's disk to a
   volume or object storage? Today they are lost if the container is rebuilt
   without a volume.
-- Can `visual-api` stay unauthenticated in production if it is reachable only
-  inside the Compose network?
 - Will storing results as JSON in one row still work for surveys with
   thousands of participants?

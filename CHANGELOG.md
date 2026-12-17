@@ -62,6 +62,13 @@ All notable user-visible changes to this project are documented in this file.
   again on each tool switch, so they piled up.
 - In the detail editor, labels can now be saved on the first element of a
   visualization. Before, the Modify button ignored it.
+- `PATCH /questions/:id` no longer accepts `visualizationContentId` from the
+  request body. A question's visual is set only by importing or removing a
+  visualization, so a question can no longer be pointed at a visual that
+  belongs to someone else.
+- Importing a visualization into a question now checks that it is yours.
+  Before, any visualization id could be imported, copying another
+  researcher's visual.
 
 ### Changed
 
@@ -83,6 +90,15 @@ All notable user-visible changes to this project are documented in this file.
   members moved to the Past Contributors list on the home page.
 - In the question editor, the Question Type field now comes before the
   Question Text field, since the type decides which other fields apply.
+- Only the researcher who owns a visualization can save it or upload images
+  to it. The visualization editor gets a 12-hour edit token from the page that
+  opens it, so an editor left open longer shows "Error while saving!" until
+  the page is reloaded. Opening `http://localhost:8000/{id}` directly, or the
+  debug page at `http://localhost:8000/`, still shows a visualization but can
+  no longer save it. Participants are not affected.
+- Uploaded pictures must be PNG or JPEG files of at most 50 MB
+  (`PHOTO_MAX_BYTES`). A rejected or failed upload now keeps the previous
+  picture instead of removing it.
 
 ### Developer
 
@@ -92,6 +108,21 @@ All notable user-visible changes to this project are documented in this file.
   its ES-module dependencies so tests can use it to make fixture TIFFs.
 - `visualization/ui/server.js` now exports its Express app and only listens
   when run directly, so its routes can be tested with supertest.
+- `visual-ui` refuses every request other than GET, HEAD and OPTIONS without
+  an `Authorization: Bearer` edit token for the visualization in the path
+  (401 without a valid token, 403 for another visualization's token).
+  `main-ui` signs the token with `SECRET_KEY` after `main-api` has returned
+  the visualization or question for the logged-in user, and passes it in the
+  editor iframe's URL. `visual-ui` therefore now needs `SECRET_KEY`. See
+  `visualization/ui/lib/editToken.js`.
+- `main-api` no longer accepts a token without a `sub` or with an audience as
+  a login, so a visualization edit token cannot be used to call it.
+- `visual-api` is no longer reachable from outside the machine:
+  `docker-compose.yml` binds port 8080 to `127.0.0.1`, and
+  `docker-compose.prod.yml` publishes no port for it. Chunked upload ids are
+  now random and only work under the visualization they were started for.
+- `docker-compose.prod.yml` passes `SECRET_KEY` to `main-api`, `main-ui` and
+  `visual-ui` instead of relying on a `.env` file copied into the image.
 
 - Front-end modules can now be unit tested with Jest in a jsdom environment.
   This adds the `jest-environment-jsdom` and `@babel/preset-env` dev

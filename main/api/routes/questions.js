@@ -100,6 +100,9 @@ router.patch('/:id', requireAuthentication, handleErrors(async (req, res, next) 
     let visualizationContentId = question.visualizationContentId
     if (req.body.visualizationId > 0) {
       const visualizationImport = await getResourceById(Visualization, req.body.visualizationId)
+      if (visualizationImport.userId != req.userid) {
+        return res.status(401).send({ error: "You do not have access to this visualization" })
+      }
       const importInEngine = await visualApi.get(`/${visualizationImport.contentId}`)
       const importedSvg = importInEngine.data.svg
 
@@ -128,10 +131,13 @@ router.patch('/:id', requireAuthentication, handleErrors(async (req, res, next) 
       }
     }
 
+    // visualizationContentId is set only by the import and remove branches above. Taken from the
+    // body, it would let a user point their question at another user's visualization, then
+    // delete or edit it through this question and get a visual-ui edit token for it.
     await Question.update(req.body, {
       where: { id: req.params.id },
       fields: QuestionClientFields.filter(
-        field => field !== 'surveyDesignId'
+        field => field !== 'surveyDesignId' && field !== 'visualizationContentId'
       )
     })
 

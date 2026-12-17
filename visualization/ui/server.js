@@ -17,6 +17,12 @@ function getResvg() {
 // Enable gzip compression for all responses
 app.use(compression())
 
+// Writes need an edit token from main-ui (see lib/editToken.js). This runs before
+// the body parsers so an unauthorized request is refused before its up to 50 MB
+// body is parsed.
+const { requireEditToken, verifyEditToken } = require('./lib/editToken')
+app.use(requireEditToken)
+
 // Increase JSON body parser limit to 50MB to handle large SVG files
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
@@ -54,27 +60,35 @@ const imageTypes = {
     "image/jpeg": "jpg",
     "image/png": "png"
 }
-const storage = multer.diskStorage({
-        destination: (req, file, callback) => {
-            callback(null, `${__dirname}/uploads`)
-        },
-        filename: (req, file, callback) => {
-            // Normalize extension to lowercase, and convert .jpeg to .jpg
-            const parts = file.originalname.split('.');
-            let ext = parts.pop().toLowerCase();
-            if (ext === 'jpeg') ext = 'jpg';
-            const baseName = parts.join('.');
-            callback(null, baseName + '.' + ext)
-        }
-    })
-    // fileFilter: (req, file, callback) => {
-    //     callback(null, !!imageTypes[file.mimetype])
-    // }
+const { rasterRoutes, removeUploads, requireSafeId, PHOTO_EXTENSIONS, PHOTO_TMP_PREFIX } = require('./lib/rasterRoutes')
 
-const upload = multer({ storage })
+// The PNG or JPEG is written under a temporary name and moved into place only
+// once it is complete, so a rejected or cut-off upload leaves the current photo
+// alone. The stored name comes from the route's id and the file's type, never
+// from the client's file name, which could name another visualization's photo.
+const PHOTO_MAX_BYTES = Number(process.env.PHOTO_MAX_BYTES) || 50 * 1024 * 1024
+const storage = multer.diskStorage({
+    destination: (req, file, callback) => {
+        callback(null, `${__dirname}/uploads`)
+    },
+    filename: (req, file, callback) => {
+        const random = crypto.randomBytes(8).toString('hex')
+        callback(null, `${PHOTO_TMP_PREFIX}${req.params.id}-${random}.${imageTypes[file.mimetype]}`)
+    }
+})
+
+class UnsupportedPhotoTypeError extends Error {}
+
+const upload = multer({
+    storage,
+    limits: { fileSize: PHOTO_MAX_BYTES, files: 1 },
+    fileFilter: (req, file, callback) => {
+        if (imageTypes[file.mimetype]) return callback(null, true)
+        callback(new UnsupportedPhotoTypeError('Only PNG and JPEG images can be uploaded.'))
+    }
+})
 
 // TIFFs are stored as tile pyramids built in the uploader's browser.
-const { rasterRoutes, removeUploads, requireSafeId, PHOTO_EXTENSIONS } = require('./lib/rasterRoutes')
 const uploadsDir = path.join(__dirname, 'uploads')
 const RASTER_MAX_BYTES = Number(process.env.RASTER_MAX_BYTES) || 2 * 1024 * 1024 * 1024
 
@@ -253,10 +267,21 @@ function injectMarksIntoSvg(svg, points) {
   return svg.replace("</svg>", `${layer}</svg>`);
 }
 
-// Replacing a TIFF with a plain image must not leave its tiles behind.
-function clearBeforeUpload(req, res, next) {
-    removeUploads(uploadsDir, req.params.id);
-    next()
+// Runs multer and turns its errors into the right status. multer deletes the
+// partly written temporary file itself when it fails.
+function receivePhoto(req, res, next) {
+    upload.single("file")(req, res, error => {
+        if (!error) {
+            if (!req.file) return res.status(400).send({ error: 'No image file was sent.' })
+            return next()
+        }
+        if (error instanceof UnsupportedPhotoTypeError) return res.status(415).send({ error: error.message })
+        if (error.code === 'LIMIT_FILE_SIZE') {
+            return res.status(413).send({ error: `An image must be ${PHOTO_MAX_BYTES} bytes or smaller.` })
+        }
+        if (error instanceof multer.MulterError) return res.status(400).send({ error: error.message })
+        next(error)
+    })
 }
 
 function parseRegionResponse(resp) {
@@ -322,10 +347,19 @@ function injectRegionsIntoSvg(svg, regions) {
 }
 
 // ui post
-app.post('/:id/photo', requireSafeId, clearBeforeUpload, upload.single("file"), function(req,res,next) {
-
-    res.send()
-    //res.redirect(req.get("Referrer"))
+app.post('/:id/photo', requireSafeId, receivePhoto, function(req,res,next) {
+    try {
+        // The new image is moved into place before anything old is removed, so a failed
+        // move leaves the current picture. A PNG replacing a JPEG, or a TIFF's tiles,
+        // are removed afterwards.
+        const storedName = req.params.id + '.' + imageTypes[req.file.mimetype]
+        fs.renameSync(req.file.path, path.join(uploadsDir, storedName))
+        removeUploads(uploadsDir, req.params.id, storedName)
+        res.send()
+    } catch (e) {
+        fs.rmSync(req.file.path, { force: true })
+        next(e)
+    }
 })
 
 app.post('/', async function(req,res,next) {
@@ -527,17 +561,26 @@ app.get('/:id', async function(req,res,next) {
         // Not named "static": that is a reserved word in strict mode, which
         // Babel applies when Jest loads this file.
         const isStatic = req.query.static || false;
+        // main-ui puts the edit token in the editor iframe's URL. It stays there
+        // because the editor reloads itself when switching between TIFF and other
+        // images; no-referrer keeps the URL, token included, out of the Referer of
+        // every request the page makes (the Bootstrap CDN among them). Only a
+        // token for this visualization is rendered, so arbitrary input is not echoed.
+        res.set('Referrer-Policy', 'no-referrer')
+        const editToken = verifyEditToken(req.query.editToken) === req.params.id ? req.query.editToken : ""
         if (firstQuery != "static"){
             res.render("visualizer", {
                 role: firstQuery,
                 static: isStatic,
-                parentOrigin: PARENT_ORIGIN
+                parentOrigin: PARENT_ORIGIN,
+                editToken
                 // SVG will be loaded via AJAX to prevent UI freezing
             })
         } else {
             res.render("visualizer", {
                 static: isStatic,
-                parentOrigin: PARENT_ORIGIN
+                parentOrigin: PARENT_ORIGIN,
+                editToken
             })
         }
     } catch (e) {

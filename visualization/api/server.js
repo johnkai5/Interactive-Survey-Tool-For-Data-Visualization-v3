@@ -6,6 +6,7 @@ const { Visualization, VisualClientFields } = require('./model/Visualization')
 
 const sequelize = require('./lib/sequelize')
 
+const crypto = require('crypto');
 const express = require('express');
 const compression = require('compression');
 const app = express();
@@ -52,13 +53,23 @@ app.post('/', async (req, res, next) => {
 // In-memory storage for chunked uploads (temporary chunks during upload)
 const uploadChunks = new Map()
 
+// A session belongs to the visualization it was started for. visual-ui checks the edit
+// token against the id in the path, so a session found through another id would let a
+// token for one visualization write into another's save.
+function findUpload(req) {
+    const upload = uploadChunks.get(req.body.uploadId)
+    return upload && upload.visualizationId === req.params.id ? upload : null
+}
+
 // Initialize chunked upload
 app.post('/:id/upload/init', async (req, res, next) => {
     try {
         const { totalChunks, fileSize } = req.body
-        const uploadId = `${req.params.id}-${Date.now()}`
+        // Random, so another session's id cannot be guessed.
+        const uploadId = crypto.randomUUID()
 
         uploadChunks.set(uploadId, {
+            visualizationId: req.params.id,
             chunks: new Array(totalChunks),
             totalChunks,
             fileSize,
@@ -75,13 +86,13 @@ app.post('/:id/upload/init', async (req, res, next) => {
 // Receive individual chunk
 app.post('/:id/upload/chunk', async (req, res, next) => {
     try {
-        const { uploadId, chunkIndex, data } = req.body
+        const { chunkIndex, data } = req.body
 
-        if (!uploadChunks.has(uploadId)) {
+        const upload = findUpload(req)
+        if (!upload) {
             return res.status(404).send({ error: "Upload session not found" })
         }
 
-        const upload = uploadChunks.get(uploadId)
         upload.chunks[chunkIndex] = data
         upload.receivedChunks++
 
@@ -99,11 +110,10 @@ app.post('/:id/upload/finalize', async (req, res, next) => {
     try {
         const { uploadId } = req.body
 
-        if (!uploadChunks.has(uploadId)) {
+        const upload = findUpload(req)
+        if (!upload) {
             return res.status(404).send({ error: "Upload session not found" })
         }
-
-        const upload = uploadChunks.get(uploadId)
 
         // Verify all chunks received
         if (upload.receivedChunks !== upload.totalChunks) {

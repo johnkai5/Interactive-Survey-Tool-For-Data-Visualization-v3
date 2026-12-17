@@ -1,14 +1,26 @@
 // Set before the server loads, which reads it once at startup.
 process.env.RASTER_MAX_BYTES = '4096'
+process.env.SECRET_KEY = 'jest-edit-token-secret'
 
 const fs = require('fs')
 const path = require('path')
 const request = require('supertest')
 const app = require('../../../visualization/ui/server')
-const { removeStaleUploads, TMP_PREFIX } = require('../../../visualization/ui/lib/rasterRoutes')
+const { removeStaleUploads, TMP_PREFIX, PHOTO_TMP_PREFIX } = require('../../../visualization/ui/lib/rasterRoutes')
+const { signEditToken } = require('../../../visualization/ui/lib/editToken')
 
 const uploadsDir = path.join(__dirname, '../../../visualization/ui/uploads')
 const ID = 'jest-raster'
+
+// Writes need an edit token for the visualization they change (__tests__/visualization/ui/editAuth.js).
+function authed(id = ID) {
+    const auth = `Bearer ${signEditToken(id)}`
+    return {
+        post: url => request(app).post(url).set('Authorization', auth),
+        put: url => request(app).put(url).set('Authorization', auth),
+        delete: url => request(app).delete(url).set('Authorization', auth)
+    }
+}
 
 // A two-tile level file and the index describing it.
 const level0 = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
@@ -33,13 +45,13 @@ beforeEach(cleanUp)
 afterAll(cleanUp)
 
 async function begin() {
-    const res = await request(app).post(`/${ID}/raster/uploads`)
+    const res = await authed().post(`/${ID}/raster/uploads`)
     expect(res.status).toBe(201)
     return `/${ID}/raster/uploads/${res.body.uploadId}`
 }
 
 function put(url, body, offset = 0) {
-    return request(app).put(`${url}?offset=${offset}`).set('Content-Type', 'application/octet-stream').send(body)
+    return authed().put(`${url}?offset=${offset}`).set('Content-Type', 'application/octet-stream').send(body)
 }
 
 async function uploadValid() {
@@ -62,7 +74,7 @@ function binary(req) {
 describe('TIFF tile uploads', () => {
     test('stores a committed upload and serves its files', async () => {
         const url = await uploadValid()
-        const commit = await request(app).post(`${url}/commit`)
+        const commit = await authed().post(`${url}/commit`)
 
         expect(commit.status).toBe(200)
         expect(commit.body.version).toMatch(/^[a-z0-9]+$/)
@@ -78,7 +90,7 @@ describe('TIFF tile uploads', () => {
     })
 
     test('serves byte ranges of a level file', async () => {
-        await request(app).post(`${await uploadValid()}/commit`)
+        await authed().post(`${await uploadValid()}/commit`)
         const res = await binary(request(app).get(`/${ID}/raster/level-0.bin`).set('Range', 'bytes=4-9'))
 
         expect(res.status).toBe(206)
@@ -86,11 +98,11 @@ describe('TIFF tile uploads', () => {
     })
 
     test('replaces the previous TIFF and is cleared by a plain image upload', async () => {
-        await request(app).post(`${await uploadValid()}/commit`)
-        await request(app).post(`${await uploadValid()}/commit`)
+        await authed().post(`${await uploadValid()}/commit`)
+        await authed().post(`${await uploadValid()}/commit`)
         expect(fs.existsSync(path.join(uploadsDir, `${ID}.raster`, 'level-0.bin'))).toBe(true)
 
-        await request(app).post(`/${ID}/photo`).attach('file', png, `${ID}.png`)
+        await authed().post(`/${ID}/photo`).attach('file', png, `${ID}.png`)
         expect(fs.existsSync(path.join(uploadsDir, `${ID}.raster`))).toBe(false)
         expect((await request(app).get(`/${ID}/raster/index.json`)).status).toBe(404)
     })
@@ -100,7 +112,7 @@ describe('TIFF tile uploads', () => {
         await put(`${url}/level-0.bin`, level0.subarray(0, 8))
         await put(`${url}/index.json`, Buffer.from(JSON.stringify(index)))
         await put(`${url}/preview.png`, png)
-        const res = await request(app).post(`${url}/commit`)
+        const res = await authed().post(`${url}/commit`)
 
         expect(res.status).toBe(400)
         expect(res.body.error).toMatch(/not the size/)
@@ -117,7 +129,7 @@ describe('TIFF tile uploads', () => {
         await put(`${url}/level-0.bin`, level0)
         await put(`${url}/preview.png`, png)
         if (Object.keys(override).length) await put(`${url}/index.json`, Buffer.from(JSON.stringify({ ...index, ...override })))
-        const res = await request(app).post(`${url}/commit`)
+        const res = await authed().post(`${url}/commit`)
 
         expect(res.status).toBe(400)
         expect(res.body.error).toMatch(message)
@@ -128,7 +140,7 @@ describe('TIFF tile uploads', () => {
         await put(`${url}/level-0.bin`, level0)
         await put(`${url}/index.json`, Buffer.from(JSON.stringify(index)))
 
-        expect((await request(app).post(`${url}/commit`)).body.error).toMatch(/preview.png/)
+        expect((await authed().post(`${url}/commit`)).body.error).toMatch(/preview.png/)
     })
 
     test('rejects file names outside the format', async () => {
@@ -154,7 +166,7 @@ describe('TIFF tile uploads', () => {
 
     test('rejects a request without a length', async () => {
         const url = await begin()
-        const res = await request(app).put(`${url}/level-0.bin?offset=0`).set('Transfer-Encoding', 'chunked').send('')
+        const res = await authed().put(`${url}/level-0.bin?offset=0`).set('Transfer-Encoding', 'chunked').send('')
 
         expect([400, 411]).toContain(res.status)
     })
@@ -163,14 +175,14 @@ describe('TIFF tile uploads', () => {
         const url = await begin()
         await put(`${url}/level-0.bin`, level0)
 
-        expect((await request(app).delete(url)).status).toBe(204)
-        expect((await request(app).post(`${url}/commit`)).status).toBe(404)
+        expect((await authed().delete(url)).status).toBe(204)
+        expect((await authed().post(`${url}/commit`)).status).toBe(404)
     })
 
     test('rejects unknown uploads and unsafe ids', async () => {
-        expect((await request(app).post(`/${ID}/raster/uploads/0123456789abcdef/commit`)).status).toBe(404)
-        expect((await request(app).post(`/${ID}/raster/uploads/nothex/commit`)).status).toBe(400)
-        expect((await request(app).post('/bad.id/raster/uploads')).status).toBe(400)
+        expect((await authed().post(`/${ID}/raster/uploads/0123456789abcdef/commit`)).status).toBe(404)
+        expect((await authed().post(`/${ID}/raster/uploads/nothex/commit`)).status).toBe(400)
+        expect((await authed('bad.id').post('/bad.id/raster/uploads')).status).toBe(400)
         expect((await request(app).get('/bad.id/raster/index.json')).status).toBe(400)
     })
 })
@@ -184,6 +196,16 @@ describe('stale upload cleanup', () => {
 
         removeStaleUploads(uploadsDir, Date.now() + 25 * 60 * 60 * 1000)
         expect(fs.existsSync(dir)).toBe(false)
+    })
+
+    test('removes picture uploads left behind older than a day', () => {
+        const file = path.join(uploadsDir, `${PHOTO_TMP_PREFIX}${ID}-aaaaaaaaaaaaaaaa.png`)
+        fs.writeFileSync(file, png)
+        removeStaleUploads(uploadsDir, Date.now())
+        expect(fs.existsSync(file)).toBe(true)
+
+        removeStaleUploads(uploadsDir, Date.now() + 25 * 60 * 60 * 1000)
+        expect(fs.existsSync(file)).toBe(false)
     })
 })
 

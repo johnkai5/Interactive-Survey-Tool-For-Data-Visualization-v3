@@ -101,6 +101,13 @@ upload folders older than a day are removed when `visual-ui` starts. The
 browser builds of `geotiff` and `proj4` are served at `/vendor/geotiff/` and
 `/vendor/proj4/`.
 
+The editor saves a picture's link in the SVG as `/{id}/photo`, and a TIFF's
+`data-raster` as `/{id}/raster?v=…`, without a host. Older visuals stored the
+full address they were uploaded on, so `GET /:id/svg-data` rewrites those
+links to the same relative form, and the marked PNG routes read the picture
+from `uploads/` instead of fetching its link (`visualization/ui/lib/photoLinks.js`).
+Copied visuals keep the original upload's id in these links.
+
 ### Front-end extension points
 
 - **Question types** are defined in one place,

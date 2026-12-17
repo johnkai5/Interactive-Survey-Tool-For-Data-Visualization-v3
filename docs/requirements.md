@@ -29,6 +29,7 @@ Status: **Done** means the behavior exists at this commit.
 | --- | --- | --- | --- |
 | FR-1 | A researcher can register, log in, and log out. | Done | `__tests__/main/api/users.js` |
 | FR-2 | API routes for a researcher's resources reject requests without a valid token, and a researcher cannot read another researcher's resources. | Done | `__tests__/main/api/*.js` (401 cases) |
+| FR-2a | Only the researcher who owns a visualization can change it or upload images to it through `visual-ui`. Participants can still view it without an account. | Done | `__tests__/visualization/ui/editAuth.js` |
 | FR-3 | A researcher can upload a visualization as SVG, PNG, or JPEG, rename it, and delete it. | Done | `__tests__/main/api/visualizations.js`, `__tests__/visualization/api/visualizations.js` |
 | FR-4 | Large SVG uploads succeed through chunked upload (init, chunk, finalize). | Done | `__tests__/visualization/api/visualizations.js` |
 | FR-5 | A researcher can create, edit, duplicate, and delete a survey design with an intro and a conclusion. | Done | `__tests__/main/api/surveyDesigns.js` covers create, edit, and delete. Duplicate has no test yet: given a design with two questions, when it is duplicated, then the copy has the same two questions in the same order. |

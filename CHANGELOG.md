@@ -53,6 +53,10 @@ All notable user-visible changes to this project are documented in this file.
 
 ### Fixed
 
+- Picture visualizations (PNG, JPEG and TIFF) load again when the app is
+  opened at a different address from the one they were uploaded on, such as
+  after a temporary tunnel closes. They used to show a broken image. Marked
+  response images in the ZIP export also work for these pictures again.
 - Saving a survey design's settings no longer renames it to "Untitled
   Survey".
 - The CI workflow now runs `npm test` before `docker compose down`, so tests

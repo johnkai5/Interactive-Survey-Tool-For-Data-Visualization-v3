@@ -426,8 +426,9 @@ const questionTypes = [
         name: SELECT_DROPDOWN_TYPE,
         label: SELECT_DROPDOWN_TYPE,
         description: "Click an element on the visual below to give it a question and answer choices. Participants click each of those elements and pick an answer from its dropdown.",
-        // Every element that has a question must be answered, so there is nothing to make optional or limit.
-        hasRequired: false,
+        // Required means every element that has a question must be answered. There is no partial
+        // requirement to set, so there is no min or max.
+        hasRequired: true,
         hasMinMax: false,
         // Choices are set per element in the visual editor (Element Questions tool), not on the question.
         hasChoices: false,
@@ -440,6 +441,7 @@ const questionTypes = [
             return "Click each highlighted element on the visual to the left and answer its question"
         },
         checkRequirement: function(min, max, required, onFailure, onSuccess) {
+            if (!required) return onSuccess()
             requestDropdownAnswers((answers, unanswered) => {
                 if (unanswered > 0) {
                     onFailure("Answer the question on every highlighted element")
